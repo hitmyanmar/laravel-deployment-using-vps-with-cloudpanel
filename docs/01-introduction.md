@@ -29,7 +29,7 @@ Developer's computer
 
 The domain registrar and VPS provider do **not** need to be the same company.
 
-Applications built with Laravel, Vue, and Inertia.js can also be deployed using this approach. Vue assets are typically compiled with Vite before being served by Laravel.
+Applications built with Laravel, Vue/React, and Inertia.js can also be deployed using this approach. Vue/React assets are typically compiled with Vite before being served by Laravel.
 
 Applications using Inertia server-side rendering (SSR) require an additional running Node.js process, which is outside this guide's basic setup.
 

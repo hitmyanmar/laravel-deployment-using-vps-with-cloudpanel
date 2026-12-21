@@ -23,11 +23,28 @@ CloudPanel's default automatic database backups run nightly at **3:15 AM server 
 ls -lh ~/backups
 ```
 
-See [CloudPanel database backups](https://www.cloudpanel.io/docs/v2/frontend-area/databases/) for details. Adjust your backup frequency and retention to the amount of data you can afford to lose.
+These defaults apply to local database dumps. Remote backups are configured separately in Step 3.
+
+<details>
+<summary>Optional: Change the automatic database backup schedule or retention</summary>
+
+**VPS — root:** Open CloudPanel's system Cron file:
+
+```bash
+nano /etc/cron.d/clp
+```
+
+Find the existing `clpctl db:backup` entry. Its first five fields control the schedule; `15 3 * * *` means daily at 3:15 AM. Change `--retentionPeriod=7` to the number of days you need.
+
+Preserve the entry's user and remaining options, and edit the existing job rather than adding a duplicate. Save the file, then verify a new dump appears after the next scheduled run. Times follow the server's timezone.
+
+See [CloudPanel's database backup configuration](https://www.cloudpanel.io/docs/v2/frontend-area/databases/#database-backups) for details.
+
+</details>
 
 ## 2. Create a manual backup
 
-Before a major update, export the database as the **site user**:
+Before a major update, export the database as the **site user**. CloudPanel directs users to its CLI export/import commands rather than phpMyAdmin for these operations; see its [database guidance](https://www.cloudpanel.io/docs/v2/frontend-area/databases/#phpmyadmin).
 
 ```bash
 mkdir -p ~/backups/manual
@@ -56,18 +73,21 @@ Include other upload directories your application uses. S3 or other object stora
 In CloudPanel:
 
 1. Open **Admin Area → Backups**.
-2. Select a remote destination, such as S3-compatible storage or SFTP.
+2. Select a remote destination, such as S3-compatible storage or SFTP, and continue.
 3. Enter restricted storage credentials and save.
-4. Configure an appropriate backup schedule and retention.
-5. Create a test backup and confirm it appears in remote storage.
+4. Click **Create Backup** and confirm the backup appears in remote storage.
 
-CloudPanel's remote backups include site home directories with exclusions. Verify that your actual uploads, environment configuration, and a **recent database dump** are included. The live MySQL files alone are insufficient for this plan.
+By default, CloudPanel backs up all sites, including their Vhost configurations and home directories. It excludes `.ssh`, `logs`, and `tmp`. Review the **Excludes** field for additional exclusions.
 
-Protect remote credentials and encrypt sensitive backups as appropriate. See [CloudPanel remote backups](https://www.cloudpanel.io/docs/v2/admin-area/backups/) for supported destinations and exclusions.
+Verify that your uploads, `.env`, and a **recent database dump** are included. Choose a backup time after the database dump completes, and check the server's timezone. A remote copy cannot capture database changes made after that dump.
+
+Check recurring remote backups and the retention policy for your remote storage separately; the local database's seven-day default does not establish remote retention. Protect remote credentials and encrypt sensitive backups as appropriate.
+
+See [CloudPanel remote backups](https://www.cloudpanel.io/docs/v2/admin-area/backups/) for provider-specific setup and exclusions.
 
 ## 4. Test database recovery
 
-Create a **separate, empty test database**, such as `example_restore_db`, in CloudPanel.
+Create a **separate, empty test database**, such as `example_restore_db`, in CloudPanel. This example tests the manual dump from Step 2:
 
 **VPS — site user:**
 
@@ -82,7 +102,7 @@ Inspect the restored tables and expected records through CloudPanel or your data
 
 ## 5. Test upload recovery
 
-Inspect the archive and extract it into a separate test directory:
+This example tests the manual uploads archive from Step 2. Inspect it and extract into a separate test directory:
 
 ```bash
 tar -tzf ~/backups/manual/uploads-backup.tar.gz
@@ -93,9 +113,32 @@ ls -la ~/restore-test/storage/app/public
 
 For actual recovery, restore the required files to their application directories, then check ownership and permissions. Inspect archives before extracting them into a live site.
 
+## 6. Restore a CloudPanel remote backup
+
+Download your site's `backup.tar` from the remote storage provider, choosing the correct backup date.
+
+- **Under 2 GB:** CloudPanel recommends uploading it to the site's `tmp` directory through **File Manager**, then using the file's right-click menu to extract it.
+- **Larger archives:** Upload it to `~/tmp/backup.tar` using SFTP, then extract through SSH as the **site user**.
+
+For the SSH method, inspect and extract into a separate test directory:
+
+```bash
+tar -tf ~/tmp/backup.tar
+mkdir -p ~/restore-test/cloudpanel
+chmod 700 ~/restore-test/cloudpanel
+tar -xf ~/tmp/backup.tar -C ~/restore-test/cloudpanel
+ls -la ~/restore-test/cloudpanel
+```
+
+Inspect the extracted paths and copy only the files you need to their application locations. Preserve the current files before replacing them and verify ownership and permissions afterward.
+
+Extracting the archive does not import its database dumps. Locate the required `.sql.gz` dump, check its timestamp, and use the `clpctl db:import` procedure in Step 4 with that file's path. Test in a separate database first. If restoring `.env`, preserve the original production `APP_KEY`.
+
+See [CloudPanel's file recovery instructions](https://www.cloudpanel.io/docs/v2/admin-area/backups/#restoring-files).
+
 ## Check before finishing
 
-You have recent backups outside the VPS, a secure copy of `.env`, and successful test restores for the database and uploads. Recheck backup jobs and repeat recovery tests periodically.
+You have recent backups outside the VPS, a secure copy of `.env`, and successful test restores for the database and uploads. If using remote backups, also test downloading and extracting `backup.tar` and recovering its database dump. Recheck backup jobs and repeat recovery tests periodically.
 
 Keep Ubuntu, CloudPanel, PHP, and your application dependencies maintained. Your core deployment setup is complete; add [advanced services](../README.md#optional-advanced-topics) as needed.
 

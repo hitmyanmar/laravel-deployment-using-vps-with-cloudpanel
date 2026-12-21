@@ -76,23 +76,25 @@ The keys serve different purposes: `laravel_vps` connects **your computer to the
 
 ## 4. Clone the application
 
-**VPS — site user**, inside `~/htdocs`:
+**VPS — site user:** CloudPanel creates a default directory for the new site. Following its [Laravel setup instructions](https://www.cloudpanel.io/docs/v2/php/applications/laravel/#creating-a-laravel-project), remove that generated directory before cloning your repository into the same path.
 
-CloudPanel may have created `example.com` with placeholder files. Inspect it first:
+Use the actual site directory name throughout, such as `example.com`, `www.example.com`, or your subdomain. Check the location and contents first:
 
 ```bash
+cd ~/htdocs
+pwd
 ls -la example.com
 ```
 
-If it contains only the new site's placeholder files, rename it:
+> Only remove a newly created, unused site's default directory. This permanently deletes its contents. If it contains application code, uploads, or other important files, stop and back them up first.
+
+Remove the default directory:
 
 ```bash
-mv example.com example.com.cloudpanel-backup
+cd ~/htdocs && rm -rf -- example.com
 ```
 
-> Only do this for a new, unused site. An existing application's directory may contain live data. Choose a different backup name if that name already exists.
-
-If the directory does not exist, skip the rename. Use the actual site directory name throughout, which may be `www.example.com` or a subdomain.
+If the directory does not exist, skip the removal and continue with cloning.
 
 For a **public repository**:
 

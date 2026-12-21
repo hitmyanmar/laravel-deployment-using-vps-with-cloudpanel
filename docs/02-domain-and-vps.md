@@ -1,78 +1,52 @@
-# 02 — Choosing a Domain and VPS
+# 02 — Domain & VPS
 
-Before deploying Laravel with CloudPanel, you need a **domain name** and a **virtual private server (VPS)**. These can be purchased from different companies. You do not need to buy hosting from your domain registrar.
+Choose a domain name and a fresh Ubuntu server for your Laravel application.
 
-This guide uses an Ubuntu VPS with a public IPv4 address and a domain such as `example.com`.
+## 1. Register a domain
 
-## 1. Choose a domain registrar
+A **registrar** sells and renews your domain. A **DNS provider** manages the records that point it to your server. They may be the same company.
 
-A **domain registrar** registers and renews your domain. A **DNS provider** manages records that direct the domain to your server. They may be the same company, but they do not have to be.
+Examples include [Spaceship](https://www.spaceship.com/), [Namecheap](https://www.namecheap.com/), and [Cloudflare Registrar](https://www.cloudflare.com/products/registrar/).
 
-| Registrar            | Website                                        |
-| -------------------- | ---------------------------------------------- |
-| Spaceship            | https://www.spaceship.com/                     |
-| Namecheap            | https://www.namecheap.com/                     |
-| Cloudflare Registrar | https://www.cloudflare.com/products/registrar/ |
+Before buying, check the renewal price, DNS management, and account security. Then:
 
-Before buying, check:
+1. Register the domain in an account you control.
+2. Enable two-factor authentication (2FA).
+3. Enable automatic renewal or set a reminder.
+4. Find its DNS settings; you will edit them in Chapter 05.
 
-- **Renewal cost**, not just the first-year promotional price.
-- **Domain extension** (`.com`, `.dev`, etc.) and its annual price.
-- **DNS management**, including A, AAAA and CNAME records.
-- **Account security**, including two-factor authentication (2FA) and domain lock.
-- **Transfer restrictions** and any applicable fees.
+Cloudflare Registrar requires Cloudflare's nameservers. Buying a domain elsewhere still lets you choose Cloudflare as your DNS provider.
 
-Cloudflare Registrar requires the use of Cloudflare's authoritative nameservers.
+## 2. Choose a VPS
 
-### Register a domain
+[Hostinger VPS](https://www.hostinger.com/vps-hosting) and [DigitalOcean Droplets](https://www.digitalocean.com/products/droplets) are examples. Choose a provider offering a clean Ubuntu image, root or sudo access, a public IPv4 address, and a recovery console.
 
-1. Search for an available domain at your selected registrar.
-2. Check the checkout total **and renewal price**.
-3. Register the domain in an account you control.
-4. Enable 2FA and automatic renewal or renewal reminders.
-5. Find your DNS management page; you will use it in [05 — Domain and DNS](05-domain-dns.md).
+For a small Laravel application with its database on the same VPS:
 
-> You can prepare your VPS before buying a domain, but a domain is needed for the usual DNS and HTTPS setup.
+| Resource | Practical starting point |
+| --- | --- |
+| OS | Ubuntu 26.04 LTS |
+| Memory | 4 GB RAM |
+| CPU | 2 shared vCPUs |
+| Storage | 40–60 GB SSD |
+| Network | Public IPv4 address |
 
-## 2. Choose a VPS provider
+These are planning suggestions. CloudPanel's minimum is 1 CPU core, 2 GB RAM, and 10 GB disk; check its [current requirements](https://www.cloudpanel.io/docs/v2/requirements/) before provisioning. Queues, Redis, and Reverb need additional capacity as usage grows.
 
-A **VPS** is a virtual Linux server where you will run CloudPanel, Nginx, PHP, Laravel and a database.
+Compare the total price, including renewal rates, IPv4, bandwidth, and backups. Choose a datacenter near your users. An **unmanaged VPS** means you handle server maintenance yourself.
 
-| Provider     | Product                                                    |
-| ------------ | ---------------------------------------------------------- |
-| Hostinger    | [VPS Hosting](https://www.hostinger.com/vps-hosting)       |
-| DigitalOcean | [Droplets](https://www.digitalocean.com/products/droplets) |
+## 3. Create the server
 
-These are examples, not a ranking. Any provider offering a clean, supported Linux VPS with root or sudo access can work.
+1. Select a fresh **Ubuntu 26.04 LTS** image.
+2. Configure your SSH public key if you already have one, or follow the provider's initial password instructions.
+3. Save the public IP and login username securely.
+4. Confirm you can open the provider's recovery/web console.
+5. Enable 2FA on your hosting account.
 
-### Suggested server resources
+> Reinstalling an existing VPS can erase its data. Use a new server or back up existing data first.
 
-For a relatively small Laravel application with a local database:
+## Check before continuing
 
-| Resource | Starting point       | More comfortable option            |
-| -------- | -------------------- | ---------------------------------- |
-| RAM      | 2 GB                 | 4 GB                               |
-| CPU      | 1 shared vCPU        | 2 shared vCPUs                     |
-| Storage  | 25 GB SSD            | 40–60 GB SSD                       |
-| OS       | Supported Ubuntu LTS | Ubuntu 26.04 LTS                   |
-| Network  | Public IPv4          | Public IPv4 with adequate transfer |
+You have a domain with DNS access, a VPS public IP, initial login details, and a recovery console.
 
-These are planning suggestions, not performance guarantees. CloudPanel's minimum is **1 CPU core, 2 GB RAM and 10 GB disk**. See the [official requirements](https://www.cloudpanel.io/docs/v2/requirements/).
-
-If your app uses Redis, queues or Laravel Reverb, allow additional resources.
-
-### Compare the full cost
-
-Before purchasing, compare:
-
-- Monthly vs annual billing, discounts and **renewal pricing**.
-- IPv4 charges, SSD storage, bandwidth and backups.
-- Datacenter location and latency to your users.
-- Available operating-system images and rescue-console access.
-- Support policy and whether the server is **unmanaged**.
-
-After purchasing, your VPS provider will provide a public IP address and initial access instructions. Depending on the provider, you may receive a root password or be asked to configure an SSH public key during provisioning. Keep your credentials private.
-
-## Next step
-
-Continue to [03 — VPS Initial Setup & Security](03-vps-initial-setup.md).
+**Next:** [03 — VPS Initial Setup](03-vps-initial-setup.md)

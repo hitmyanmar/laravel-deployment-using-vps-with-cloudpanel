@@ -1,106 +1,40 @@
 # 07 — Laravel Production Setup
 
-After cloning our Laravel application from GitHub, we need to configure the database, install dependencies, set up environment variables, and build frontend assets.
+Create your database and configure Laravel to run in production.
 
-In this chapter, we'll prepare our Laravel application for production.
+**Before you start:** Complete Chapter 06. Continue in its [site user session](06-deploy-laravel.md#2-switch-to-the-site-user). All application commands below run as **VPS — site user**, inside `~/htdocs/example.com`, unless labeled otherwise.
 
-## Prerequisites
+## 1. Create the database
 
-- Laravel application cloned successfully in Chapter 06.
-- CloudPanel PHP site already created.
-- Access to CloudPanel and the VPS.
-- A PHP version compatible with your Laravel application.
+In CloudPanel, open **Sites → Your Website → Manage → Databases → Add Database**.
 
-> **Note:** Run Laravel application commands as your CloudPanel **site user**, not root, unless otherwise specified.
+Enter a database name, a dedicated database username, and a strong password. Save the credentials securely; you will put them in `.env` shortly. Use this application user for Laravel's database connection.
 
-## 1. Create a Database in CloudPanel
+## 2. Install PHP dependencies
 
-First, create a MySQL database for your Laravel application.
-
-1. Log in to CloudPanel.
-2. Navigate to **Sites → Your Website → Manage**.
-3. Open **Databases**.
-4. Click **Add Database**.
-5. Enter the following information:
-   - **Database Name:** `example_db`
-   - **Database User:** `example_user`
-   - **Database Password:** Generate a strong password.
-6. Click **Add Database**.
-
-Save your database credentials securely. We'll use them in the Laravel `.env` file.
-
-> **Security:** Use a dedicated database user for your application. Never use the MySQL root account as your application's database user.
-
-## 2. Connect to Your Laravel Application
-
-On your **local computer**, connect to your VPS:
-
-```bash
-ssh -i ~/.ssh/laravel_vps root@SERVER_IP
-```
-
-Switch to the CloudPanel site user:
-
-```bash
-sudo -iu SITE_USER
-```
-
-Navigate to your Laravel project:
+**VPS — site user:**
 
 ```bash
 cd ~/htdocs/example.com
-```
-
-Replace `SITE_USER` and `example.com` with your actual values.
-
-Verify the current directory:
-
-```bash
-pwd
-ls -la
-```
-
-## 3. Install Composer Dependencies
-
-CloudPanel provides PHP and Composer, but you should verify that the CLI PHP version matches your Laravel application's requirements.
-
-For example:
-
-```bash
 php -v
-```
-
-Check Composer:
-
-```bash
 composer --version
-```
-
-Install Laravel's production dependencies:
-
-```bash
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 ```
 
-This installs the PHP packages defined in `composer.lock` without development-only dependencies.
+Composer installs the tested versions in `composer.lock`, excluding development packages. Resolve any missing extensions or PHP compatibility errors before continuing.
 
-If Composer reports missing PHP extensions, verify your application's requirements and enable the necessary extensions through CloudPanel.
+CloudPanel's website PHP version and your terminal's `php` version can differ. Both must meet your project's requirements.
 
-## 4. Configure Laravel Environment
+## 3. Configure the environment
 
-Create the `.env` file from `.env.example`:
+For a new installation without an existing `.env`:
 
 ```bash
 cp .env.example .env
-```
-
-Open the file:
-
-```bash
 nano .env
 ```
 
-Configure the production environment and database credentials:
+Set your production values:
 
 ```dotenv
 APP_NAME="Example App"
@@ -116,223 +50,117 @@ DB_USERNAME=example_user
 DB_PASSWORD="YOUR_DATABASE_PASSWORD"
 ```
 
-Replace the example values with your actual domain and database credentials.
+Also configure the mail, session, cache, queue, and external services your application uses. In Nano, save with `Ctrl + O`, press `Enter`, and exit with `Ctrl + X`.
 
-Also configure any additional environment variables required by your application, such as mail, cache, sessions, queues, and third-party services.
-
-Save the file using `Ctrl + O`, press `Enter`, then exit Nano using `Ctrl + X`.
-
-### Generate Application Key
-
-For a **new deployment**, generate the Laravel application key:
+For a **brand-new production environment**, generate the application encryption key:
 
 ```bash
 php artisan key:generate
 ```
 
-This creates the `APP_KEY` value in your `.env` file.
+> If you are moving or restoring an existing production application, preserve its original `.env` and `APP_KEY`. Changing the key can make encrypted data unreadable. Keep a secure copy outside the VPS, and never commit production `.env` files to Git.
 
-> **Security:**
->
-> - Always use `APP_DEBUG=false` in production.
-> - Never commit `.env` or `APP_KEY` to GitHub.
-> - Never regenerate the application key on an existing production application without understanding the consequences for encrypted data.
-> - Keep a secure backup of your production environment configuration.
+`APP_DEBUG=false` keeps detailed errors private. Use logs when troubleshooting.
 
-## 5. Run Database Migrations
+## 4. Run migrations
 
-After configuring the database connection, run:
+After reviewing and testing your application's migrations:
 
 ```bash
 php artisan migrate --force
-```
-
-The `--force` option allows migrations to run in the production environment without an interactive confirmation.
-
-Check migration status:
-
-```bash
 php artisan migrate:status
 ```
 
-> **Important:** Only run migrations that you've reviewed and tested. For an existing database, create a backup before performing schema changes.
+`--force` allows production migrations without an interactive prompt. For an existing database, [create a backup](10-backups.md#2-create-a-manual-backup) first. Run production seeders only when your application specifically requires them.
 
-Do not run `php artisan db:seed` unless your application specifically requires production seed data.
+## 5. Build frontend assets, if needed
 
-## 6. Install Node.js (For Frontend Assets)
-
-If your Laravel application uses **Vue, React, Inertia.js, or Vite**, you need Node.js to install JavaScript dependencies and build frontend assets.
-
-First, check whether Node.js and npm are already installed:
+Skip this section for applications with no frontend build. For Vite, Vue, React, or Inertia, check the installed tools:
 
 ```bash
 node -v
 npm -v
 ```
 
-If Node.js is installed and its version meets your project's requirements, skip to Step 7.
+Use a supported Node.js version compatible with your `package.json` and build tools.
 
-### Install Node.js on Ubuntu
+<details>
+<summary>Install Node.js if it is missing or incompatible</summary>
 
-Node.js installation requires root or sudo privileges.
-
-Open a **separate terminal on your local computer** and connect to the VPS as root:
+Open a separate **local computer** terminal and connect as root:
 
 ```bash
 ssh -i ~/.ssh/laravel_vps root@SERVER_IP
 ```
 
-The following example installs **Node.js 24 LTS** using NodeSource.
-
-Download the setup script:
+**VPS — root:** This example uses Node.js 24 from NodeSource:
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh
 ```
 
-Review the downloaded script before executing it, then run:
+Review the downloaded script before running it:
 
 ```bash
 bash nodesource_setup.sh
-```
-
-Install Node.js:
-
-```bash
 apt install -y nodejs
-```
-
-Verify installation:
-
-```bash
 node -v
 npm -v
 ```
 
-Official reference: https://github.com/nodesource/distributions
+Check [NodeSource's instructions](https://github.com/nodesource/distributions) for your OS. Return to the **site user** terminal afterward.
 
-> **Note:** Node.js 24 is used as an example. Check your project's `package.json` and use a compatible, supported Node.js version.
+</details>
 
-Once Node.js is installed, return to your **site user** terminal for the remaining steps.
-
-## 7. Install and Build Frontend Assets
-
-Navigate to your Laravel project as the CloudPanel site user:
-
-```bash
-cd ~/htdocs/example.com
-```
-
-Install JavaScript dependencies:
+**VPS — site user:** Install locked dependencies and build:
 
 ```bash
 npm ci
-```
-
-This uses `package-lock.json` to install the locked dependencies.
-
-If your project doesn't have a `package-lock.json`, generate and commit one during development before using `npm ci` on the VPS.
-
-Build the production frontend assets:
-
-```bash
 npm run build
-```
-
-For a standard Laravel application using Vite, this normally generates production assets inside:
-
-```text
-public/build/
-```
-
-Verify the build output:
-
-```bash
 ls -la public/build
 ```
 
-> **Important:**
->
-> - Run `npm ci` and `npm run build` as the site user, not root.
-> - Node.js is needed during the build, but a typical Vue + Inertia.js application without SSR does not need a continuously running Node.js process.
-> - Applications using Inertia SSR require additional server-side runtime configuration.
+`npm ci` requires a committed `package-lock.json`. Create and commit it during development if missing. A standard Laravel Vite build produces `public/build/manifest.json` and asset files.
 
-## 8. Configure Storage and Permissions
+A typical Inertia application without SSR needs Node.js during the build only. SSR requires an additional running service.
 
-Laravel needs write access to these directories:
+## 6. Configure storage and optimize
 
-```text
-storage/
-bootstrap/cache/
+Check directory ownership and permissions:
+
+```bash
+ls -ld storage bootstrap/cache
 ```
 
-Make sure the application directories are writable by the appropriate site user and PHP process.
-
-If the site user already owns the application files, you can ensure appropriate permissions with:
+If the site user owns the application files, ensure the required directories are writable:
 
 ```bash
 chmod -R ug+rwX storage bootstrap/cache
 ```
 
-If your application uses Laravel's local public storage disk for uploaded files, create the storage link:
+The site user and PHP-FPM process need appropriate access. Fix ownership problems at their source; avoid `chmod -R 777`.
+
+If your application serves local public uploads, create the storage link:
 
 ```bash
 php artisan storage:link
 ```
 
-This links:
+This links `public/storage` to `storage/app/public`. Skip it if your application does not use that disk.
 
-```text
-public/storage → storage/app/public
-```
-
-> **Security:** Never use `chmod -R 777` to resolve permission errors. Also, the storage link is only needed when your application uses publicly accessible local storage.
-
-## 9. Optimize Laravel for Production
-
-Laravel provides a command to cache configuration, routes, events, and views for production:
+Finally, cache production configuration, routes, events, and views:
 
 ```bash
 php artisan optimize
-```
-
-If you update environment variables or need to clear cached configuration, use the appropriate Laravel cache-clearing commands before rebuilding caches.
-
-> **Note:** Run optimization after completing the environment configuration. Remember that cached configuration must be refreshed when relevant `.env` values change.
-
-## 10. Verify Production Setup
-
-Check that Laravel can run successfully:
-
-```bash
 php artisan about
 ```
 
-Review the application log if necessary:
+Rebuild caches after changing `.env`. Clear stale configuration first with `php artisan config:clear` when a command needs the updated values immediately.
 
-```bash
-tail -n 50 storage/logs/laravel.log
-```
+## Check before continuing
 
-The log file might not exist yet if Laravel hasn't written any log entries.
+Laravel's `about` command runs, migrations are applied, required frontend assets exist, and `APP_DEBUG=false` is set. HTTPS is configured next.
 
-Before proceeding, confirm:
+**Need help?** [Troubleshooting](../TROUBLESHOOTING.md)
 
-- [ ] MySQL database and dedicated database user created.
-- [ ] Composer dependencies installed successfully.
-- [ ] `.env` configured with production values.
-- [ ] Application key generated.
-- [ ] Database migrations completed.
-- [ ] Node.js installed if required.
-- [ ] Frontend assets built successfully.
-- [ ] Storage permissions are correct.
-- [ ] Laravel production optimization completed.
-- [ ] `APP_DEBUG=false`.
-
-Your Laravel application is now configured for production.
-
-Next, we'll enable HTTPS and verify the security of the live application.
-
----
-
-**Next:** [08 — SSL & Production Security](08-ssl-security.md)
+**Next:** [08 — SSL & Security](08-ssl-security.md)

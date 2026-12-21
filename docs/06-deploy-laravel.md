@@ -1,269 +1,139 @@
 # 06 — Deploy Laravel from GitHub
 
-In this chapter, we'll create a Laravel site in CloudPanel and deploy an existing Laravel application from GitHub to our VPS.
+Create a PHP site in CloudPanel and place your Laravel source code on the VPS.
 
-Official CloudPanel Laravel guide: https://www.cloudpanel.io/docs/v2/php/applications/laravel/
+**Before you start:** CloudPanel is installed, your domain points to the VPS, and your application is on GitHub.
 
-## Prerequisites
+## 1. Create the site
 
-- CloudPanel installed and configured.
-- Domain pointing to your VPS.
-- An existing Laravel application hosted on GitHub.
-- Access to CloudPanel and your VPS via SSH.
+Open CloudPanel through the [SSH tunnel](04-cloudpanel-installation.md#3-open-a-private-ssh-tunnel).
 
-## 1. Create a Laravel Site in CloudPanel
+1. Choose **Sites → Add Site → Create a PHP Site**.
+2. Select a compatible **Laravel** application template.
+3. Enter your domain, such as `example.com`.
+4. Select the PHP version required by your application's `composer.json`.
+5. Create a dedicated **site user** and a strong password, then create the site.
 
-1. Log in to CloudPanel.
-2. Navigate to **Sites → Add Site**.
-3. Select **Create a PHP Site**.
-4. Configure the following:
-   - **Application:** Laravel (choose a compatible template).
-   - **Domain Name:** `example.com`
-   - **PHP Version:** Compatible with your Laravel application.
-   - **Site User:** Create a dedicated user, e.g. `example-user`.
-   - **Site User Password:** Use a strong password.
-5. Click **Create**.
+CloudPanel creates the Linux user, site directory, and Nginx configuration. Template names can vary; see the [CloudPanel Laravel guide](https://www.cloudpanel.io/docs/v2/php/applications/laravel/).
 
-CloudPanel will create the website configuration, Nginx virtual host, and site user.
+## 2. Switch to the site user
 
-> **Note:** Available Laravel templates may change with CloudPanel updates. Choose a compatible template and verify the PHP version required by your project.
-
-## 2. Connect as the Site User
-
-CloudPanel creates a dedicated Linux user for each website.
-
-We should use this **site user** to manage application files instead of working as root.
-
-From your local computer, connect to the VPS using the SSH key configured in Chapter 03:
+**Local computer:** Connect to the VPS:
 
 ```bash
 ssh -i ~/.ssh/laravel_vps root@SERVER_IP
 ```
 
-Then switch to the CloudPanel site user:
+**VPS — root:** Replace `SITE_USER` with the username you just created:
 
 ```bash
 sudo -iu SITE_USER
 ```
 
-Replace `SITE_USER` with the username created in CloudPanel.
-
-Verify your current user:
+**VPS — site user:** Confirm your user and directory:
 
 ```bash
 whoami
-pwd
+cd ~/htdocs
+ls -la
 ```
 
-You should now be working inside the site's user environment, typically `/home/SITE_USER`.
+Keep this session for the remaining commands. Git, Composer, npm, and Artisan should run as this user.
 
-> **Important:** The VPS SSH key and GitHub Deploy Key are separate credentials. The first provides access to your server; the second allows the server to access your GitHub repository.
+## 3. Prepare GitHub access
 
-## 3. Configure GitHub Access
+For a **public repository**, use HTTPS in Step 4. For a **private repository**, complete the following setup first.
 
-If your GitHub repository is **public**, you can clone it using HTTPS without configuring a GitHub SSH key.
+<details>
+<summary>Private repository: Create a read-only GitHub Deploy Key</summary>
 
-If your repository is **private**, configure a GitHub Deploy Key.
-
-### Generate a GitHub Deploy Key
-
-Run the following commands on the VPS as the **site user**:
+**VPS — site user:**
 
 ```bash
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
-
 ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -C "laravel-deploy"
-```
-
-Do not overwrite an existing key with the same filename.
-
-Display the public key:
-
-```bash
 cat ~/.ssh/github_deploy.pub
 ```
 
-Copy the entire public key.
+Choose another filename if the key already exists. For unattended Git pulls, this example needs a key without a passphrase. Scope it to this repository and protect the private key on the VPS.
 
-### Add the Deploy Key to GitHub
+Copy the **public key** into GitHub: **Repository → Settings → Deploy keys → Add deploy key**. Leave **Allow write access** unchecked.
 
-1. Open your GitHub repository.
-2. Go to **Settings → Deploy keys**.
-3. Click **Add deploy key**.
-4. Enter a title such as `Production VPS`.
-5. Paste the public key.
-6. Leave **Allow write access** unchecked.
-7. Click **Add key**.
-
-This allows the VPS to read the specified GitHub repository without using your personal GitHub credentials.
-
-> **Security:** Never share the private key (`github_deploy`) or add it to GitHub. Only the public key (`github_deploy.pub`) should be uploaded.
-
-### Test GitHub Connection
-
-Run the following command on your VPS as the site user:
+Test access:
 
 ```bash
 ssh -i ~/.ssh/github_deploy -o IdentitiesOnly=yes -T git@github.com
 ```
 
-During your first connection, SSH may ask you to verify GitHub's host key. Compare the fingerprint with [GitHub's official SSH fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) before accepting it.
+Before accepting GitHub's host key, compare it with [GitHub's official fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
 
-A successful connection should display an authentication confirmation. GitHub does not provide interactive SSH shell access, so the command may return exit status `1` even after successful authentication.
+GitHub should confirm authentication. Exit status `1` is normal after successful authentication because GitHub does not provide a shell.
 
-Official reference: https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys
+The keys serve different purposes: `laravel_vps` connects **your computer to the VPS**; `github_deploy` connects **the VPS to GitHub**. Upload only `github_deploy.pub` to GitHub's Deploy keys page.
 
-## 4. Clone Your Laravel Application
+</details>
 
-First, navigate to the `htdocs` directory:
+## 4. Clone the application
 
-```bash
-cd ~/htdocs
-```
+**VPS — site user**, inside `~/htdocs`:
 
-Check the existing files:
+CloudPanel may have created `example.com` with placeholder files. Inspect it first:
 
 ```bash
-pwd
-ls -la
+ls -la example.com
 ```
 
-CloudPanel normally creates a directory matching your website's domain.
-
-For example:
-
-```text
-/home/SITE_USER/htdocs/example.com
-```
-
-### Prepare the Website Directory
-
-If this is a **new website** containing only CloudPanel's default placeholder files, rename the placeholder directory:
+If it contains only the new site's placeholder files, rename it:
 
 ```bash
 mv example.com example.com.cloudpanel-backup
 ```
 
-> **Important:** Only rename the directory after confirming that it contains no important application data. Never run this step on an existing production website.
+> Only do this for a new, unused site. An existing application's directory may contain live data. Choose a different backup name if that name already exists.
 
-If the target directory doesn't exist, you can skip this step.
+If the directory does not exist, skip the rename. Use the actual site directory name throughout, which may be `www.example.com` or a subdomain.
 
-### Clone a Public Repository
-
-For a public GitHub repository:
+For a **public repository**:
 
 ```bash
 git clone https://github.com/OWNER/REPO.git example.com
+cd example.com
 ```
 
-Replace `OWNER/REPO` with your actual GitHub repository.
-
-### Clone a Private Repository
-
-If you configured a GitHub Deploy Key in Step 3, run:
+For a **private repository**, use these commands instead:
 
 ```bash
 GIT_SSH_COMMAND="ssh -i $HOME/.ssh/github_deploy -o IdentitiesOnly=yes" \
 git clone git@github.com:OWNER/REPO.git example.com
-```
-
-Then navigate into the project:
-
-```bash
-cd ~/htdocs/example.com
-```
-
-Configure Git to use the same SSH key for future updates:
-
-```bash
+cd example.com
 git config core.sshCommand "ssh -i $HOME/.ssh/github_deploy -o IdentitiesOnly=yes"
 ```
 
-This configuration applies only to the cloned repository.
+The last command makes future Git pulls use this repository's Deploy Key.
 
-> **Note:** Replace `example.com` with the actual directory name used by CloudPanel. For example, a site created as `www.example.com` may have a directory with that name.
-
-## 5. Verify Your Laravel Project
-
-Navigate to your application directory if you aren't already there:
-
-```bash
-cd ~/htdocs/example.com
-```
-
-Check the application files:
+Check that you cloned the correct project and branch:
 
 ```bash
 ls -la
-```
-
-You should see the standard Laravel project structure, including:
-
-```text
-app/
-bootstrap/
-config/
-database/
-public/
-resources/
-routes/
-storage/
-artisan
-composer.json
-```
-
-Verify the current Git branch:
-
-```bash
+git remote -v
 git branch --show-current
 ```
 
-Check the Git repository:
+You should see `artisan`, `composer.json`, and directories such as `app`, `public`, and `storage`. If needed, switch to your production branch with `git switch main`.
 
-```bash
-git remote -v
-```
+## 5. Check the document root
 
-Make sure you've cloned the correct application and branch.
-
-## 6. Verify the Website Root Directory
-
-Laravel applications must serve HTTP requests through the **public** directory.
-
-For example:
+In CloudPanel, open your site's **Settings → Domain Settings → Root Directory**. It must point to Laravel's `public` directory:
 
 ```text
 /home/SITE_USER/htdocs/example.com/public
 ```
 
-In CloudPanel:
+> Serving the project root could expose private files such as `.env`. Keep the web root set to `public`.
 
-1. Navigate to **Sites**.
-2. Select your website and open **Manage**.
-3. Find **Domain Settings → Root Directory**.
-4. Verify that the website's document root points to the Laravel `public` directory.
-5. Save the configuration if changes are required.
+## Check before continuing
 
-If you selected a compatible Laravel template, CloudPanel may already have configured the correct root directory.
+The application files belong to the site user, the correct Git branch is checked out, and the document root ends in `/public`. Browser errors are expected until dependencies and configuration are ready.
 
-> **Security:** Never point the public web root to the Laravel project root. Doing so could expose sensitive application files such as `.env`.
-
-## 7. Verify Deployment Files
-
-Before proceeding, confirm:
-
-- [ ] Laravel PHP site is created in CloudPanel.
-- [ ] Application files are owned by the dedicated site user.
-- [ ] GitHub repository has been cloned successfully.
-- [ ] GitHub Deploy Key is configured if using a private repository.
-- [ ] Correct Git branch is checked out.
-- [ ] Website root directory points to Laravel's `public` directory.
-
-Your Laravel application source code is now available on the VPS.
-
-The application may not work in the browser yet. We still need to install dependencies, configure the environment and database, and build frontend assets.
-
----
-
-**Next:** [07 — Laravel Production Setup](07-production-setup.md)
+**Next:** [07 — Production Setup](07-production-setup.md)

@@ -1,346 +1,125 @@
+# Laravel Deployment — Troubleshooting
 
-# Laravel Deployment — Troubleshooting Guide
+Find the symptom below, inspect the error, then change only the configuration involved. For the deployment sequence, see the [main guide](README.md).
 
-This guide covers common problems when deploying and managing Laravel applications on an Ubuntu VPS using CloudPanel.
+## Start here
 
-If your application isn't working correctly, use the sections below to identify the problem and find a solution.
+Open a [site user session](CHEATSHEET.md#connect-and-open-the-application) in `~/htdocs/example.com`.
 
-For deployment instructions, see the [Laravel Deployment Guide](README.md).
-
-## Before Troubleshooting
-
-First, connect to your VPS from your local computer:
+**VPS — site user:**
 
 ```bash
-ssh -i ~/.ssh/laravel_vps root@SERVER_IP
-```
-
-Switch to your CloudPanel site user:
-
-```bash
-sudo -iu SITE_USER
-```
-
-Navigate to your Laravel application:
-
-```bash
-cd ~/htdocs/example.com
-```
-
-Replace `SERVER_IP`, `SITE_USER`, and `example.com` with your actual values.
-
-### Basic Diagnostic Commands
-
-Run these commands as your site user:
-
-```bash
-# Check Laravel application
 php artisan about
-
-# Check PHP version
 php -v
-
-# Check Git status
 git status
-
-# Check Laravel logs
 tail -n 50 storage/logs/laravel.log
-
-# Check file permissions
 ls -ld storage bootstrap/cache
 ```
 
-For server-level checks, use a root or sudo session:
+Your log filename may differ. If Laravel cannot write logs, inspect **CloudPanel → Your Site → Logs** for PHP-FPM and Nginx errors. Keep `APP_DEBUG=false` on the public site.
 
-```bash
-# Check disk space
-df -h
+For system commands below, use a separate **VPS — root** session. Check disk and memory with `df -h` and `free -h` if several services fail together.
 
-# Check memory
-free -h
+## Find your symptom
 
-# Check Nginx
-sudo systemctl status nginx
-
-# Check MySQL
-sudo systemctl status mysql
-```
-
-> **Important:** Always read error messages and logs before changing configurations. Avoid running unfamiliar commands directly on production.
-
----
+| Symptom | Section |
+| --- | --- |
+| 500 error | [Laravel/PHP error](#1-500-internal-server-error) |
+| 502 error | [Backend unavailable](#2-502-bad-gateway) |
+| 403/404 error | [Root, permissions, or routes](#3-403-forbidden-or-404-not-found) |
+| Missing CSS/JavaScript | [Frontend assets](#4-css-or-javascript-not-loading) |
+| Database error | [Database connection](#5-database-connection-error) |
+| Write permission error | [Permissions](#6-permission-denied) |
+| Missing encryption key | [APP_KEY](#7-app_key-missing) |
+| Login expires/419 | [Sessions and CSRF](#8-419-page-expired-or-session-problems) |
+| Certificate warning | [HTTPS](#9-ssl-or-https-problems) |
+| Git pull fails | [Git access/history](#10-git-pull-failed) |
+| Composer fails | [PHP requirements](#11-composer-install-failed) |
+| Jobs stuck | [Queue workers](#12-queue-jobs-not-processing) |
+| Schedule does not run | [Cron](#13-scheduler-not-running) |
+| Real-time updates fail | [Reverb](#14-reverb-not-connecting) |
+| Redis connection fails | [Redis](#15-redis-connection-refused) |
+| CloudPanel unavailable | [SSH tunnel](#16-cannot-access-cloudpanel) |
+| Site is slow | [Resources](#17-website-suddenly-slow) |
 
 ## 1. 500 Internal Server Error
 
-**Problem:** Your website displays:
+**Check:** Laravel/PHP logs for the exact exception. Common causes are application errors, missing dependencies, invalid `.env` values, database failures, or write permissions.
 
-```text
-500 Internal Server Error
-```
-
-This usually means Laravel or PHP encountered an error while processing the request.
-
-### Possible Causes
-
-- Incorrect `.env` configuration.
-- Missing Composer dependencies.
-- Incorrect PHP version.
-- File permission problems.
-- Database connection failures.
-- Application code errors.
-
-### Solutions
-
-**Step 1 — Check Laravel Logs**
+**VPS — site user:**
 
 ```bash
 tail -n 50 storage/logs/laravel.log
-```
-
-**Step 2 — Check Dependencies**
-
-```bash
-composer install --no-dev --optimize-autoloader
-```
-
-**Step 3 — Check PHP Version**
-
-```bash
 php -v
+composer check-platform-reqs
 ```
 
-Make sure the PHP version is compatible with your application. Also check the site's PHP version in CloudPanel.
+**Fix:** Follow the exception's cause. Install missing locked packages with `composer install --no-dev --optimize-autoloader`, correct configuration or permissions, then retry. After editing `.env`, run `php artisan optimize`.
 
-**Step 4 — Check Production Configuration**
-
-Open `.env`:
-
-```bash
-nano .env
-```
-
-Verify:
-
-```dotenv
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://example.com
-```
-
-If you've changed your environment settings, refresh the configuration cache:
-
-```bash
-php artisan optimize
-```
-
-> **Security:** Never enable `APP_DEBUG=true` on a public production website to troubleshoot errors. Use application logs instead.
-
-If Laravel logs are unavailable, open **CloudPanel → Sites → Manage → Logs** to inspect PHP-FPM and Nginx errors.
-
----
+If `artisan` itself fails, use PHP-FPM logs and check the selected website PHP version in CloudPanel. Avoid enabling public debug output.
 
 ## 2. 502 Bad Gateway
 
-**Problem:** Your website displays:
+Nginx cannot reach PHP-FPM or another configured backend.
 
-```text
-502 Bad Gateway
-```
-
-This usually means Nginx cannot communicate correctly with the PHP-FPM service or another configured backend.
-
-### Solutions
-
-Run these commands as root or with sudo.
-
-**Check Nginx:**
+**VPS — root:**
 
 ```bash
-sudo systemctl status nginx
-```
-
-**Check PHP-FPM:**
-
-For example, if your website uses PHP 8.4:
-
-```bash
-sudo systemctl status php8.4-fpm
-```
-
-Replace `php8.4-fpm` with the service corresponding to your website's PHP version.
-
-**Check Nginx Configuration:**
-
-```bash
-sudo nginx -t
-```
-
-**Check Server Resources:**
-
-```bash
+systemctl status nginx
+systemctl status php8.4-fpm
+nginx -t
 free -h
 df -h
 ```
 
-Also inspect your site's Nginx and PHP-FPM logs through CloudPanel.
+Use the PHP-FPM service matching your site's version; `php8.4-fpm` is an example. Inspect site logs in CloudPanel and confirm the configured backend address/port.
 
-If a service has stopped, investigate why it stopped before restarting it.
-
-You can restart supported services through **CloudPanel → Admin Area → Instance → Services**.
-
-> **Note:** A 502 error can also occur when a reverse proxy points to an incorrect port or a backend application isn't running.
-
----
+**Fix:** Resolve the stopped service's cause or incorrect upstream setting before restarting. Supported services can be managed under **CloudPanel → Admin Area → Instance → Services**. For Reverb, also check [Section 14](#14-reverb-not-connecting).
 
 ## 3. 403 Forbidden or 404 Not Found
 
-**Problem:** Your website displays a 403 or 404 error even though the Laravel application files exist.
-
-### Possible Causes
-
-- Incorrect website document root.
-- Missing `public/index.php`.
-- Incorrect Nginx configuration.
-- Missing Laravel route.
-
-### Solutions
-
-**Step 1 — Verify Document Root**
-
-In CloudPanel:
-
-1. Navigate to **Sites → Your Website → Manage**.
-2. Open **Settings → Domain Settings**.
-3. Verify the Root Directory.
-
-It should point to:
+**Check:** In **CloudPanel → Your Site → Settings → Domain Settings**, the document root should be:
 
 ```text
 /home/SITE_USER/htdocs/example.com/public
 ```
 
-**Step 2 — Check Laravel Public Files**
+**VPS — site user:**
 
 ```bash
 ls -la public/
-```
-
-Make sure `index.php` exists.
-
-**Step 3 — Check Laravel Routes**
-
-```bash
 php artisan route:list
 ```
 
-Verify that the requested route is registered.
+Confirm `public/index.php` exists, the requested route is registered, and the PHP process can read the files. If a Vhost was edited, run `nginx -t` as root and review it through CloudPanel.
 
-**Step 4 — Check Nginx Configuration**
+**Fix:** Correct the document root, file access, route, or Laravel Vhost template involved. Keep private project files outside the public web root.
 
-```bash
-sudo nginx -t
-```
+## 4. CSS or JavaScript not loading
 
-If you changed the Vhost configuration, review it in CloudPanel.
+For `Vite manifest not found`, missing styles, or broken frontend pages:
 
-> **Important:** Never point your website root directly to the Laravel project directory. It must point to `public`.
-
----
-
-## 4. CSS or JavaScript Not Loading
-
-**Problem:** Your Laravel application loads, but CSS, JavaScript, or Vue/Inertia pages aren't working correctly.
-
-You may also see:
-
-```text
-Vite manifest not found
-```
-
-### Possible Causes
-
-- Frontend assets haven't been built.
-- Node.js version is incompatible.
-- Missing `public/build` directory.
-- Incorrect Vite configuration.
-- Browser caching.
-
-### Solutions
-
-**Step 1 — Check Node.js**
+**VPS — site user:**
 
 ```bash
 node -v
 npm -v
-```
-
-**Step 2 — Install Dependencies**
-
-```bash
 npm ci
-```
-
-**Step 3 — Build Frontend Assets**
-
-```bash
 npm run build
-```
-
-**Step 4 — Verify Build Output**
-
-```bash
 ls -la public/build
 ```
 
-For a typical Laravel Vite application, verify that `manifest.json` exists inside `public/build`.
+**Check:** Use a compatible Node.js version and committed `package-lock.json`. A standard Laravel Vite build should create `public/build/manifest.json`.
 
-Also check your browser's Developer Tools → Network tab for failed CSS or JavaScript requests.
+**Fix:** Resolve the build error, then inspect browser **Developer Tools → Network** for failed asset URLs. Check Vite configuration and browser caching if files exist but requests fail. Production uses built assets; a running `npm run dev` is generally unnecessary.
 
-> **Note:** Use `npm run build` for production. You normally don't need to run `npm run dev` on your production VPS.
+## 5. Database connection error
 
----
+`Access denied` usually concerns credentials or grants; `Connection refused` usually concerns the service or connection address.
 
-## 5. Database Connection Error
+**VPS — root:** Check `systemctl status mysql`.
 
-**Problem:** Laravel displays an error such as:
-
-```text
-SQLSTATE[HY000] [1045] Access denied for user
-```
-
-or:
-
-```text
-SQLSTATE[HY000] [2002] Connection refused
-```
-
-### Possible Causes
-
-- Incorrect database credentials.
-- MySQL service isn't running.
-- Incorrect database host or port.
-- Database or database user doesn't exist.
-- Database permissions are insufficient.
-
-### Solutions
-
-**Step 1 — Check MySQL**
-
-As root or sudo:
-
-```bash
-sudo systemctl status mysql
-```
-
-**Step 2 — Check Laravel Database Configuration**
-
-As your site user:
-
-```bash
-nano .env
-```
-
-Verify:
+**VPS — site user:** Compare `.env` with the database and user created in CloudPanel:
 
 ```dotenv
 DB_CONNECTION=mysql
@@ -351,228 +130,77 @@ DB_USERNAME=example_user
 DB_PASSWORD="YOUR_DATABASE_PASSWORD"
 ```
 
-Compare these values with your database credentials in CloudPanel.
-
-**Step 3 — Refresh Configuration**
+After correcting the cause:
 
 ```bash
 php artisan config:clear
+php artisan migrate:status
 php artisan optimize
 ```
 
-**Step 4 — Check Migrations**
+Check database user permissions if authentication still fails. Preserve the production database and existing credentials until you understand other applications' dependencies.
 
-```bash
-php artisan migrate:status
-```
+## 6. Permission denied
 
-If the database connection still fails, inspect the exact error and verify database access through CloudPanel.
+For errors writing logs, caches, sessions, or uploads:
 
-> **Important:** Do not recreate the production database or reset its password without understanding how existing applications depend on it.
-
----
-
-## 6. Permission Denied
-
-**Problem:** Laravel cannot write cache, logs, sessions, or uploaded files.
-
-Common errors include:
-
-```text
-Permission denied
-```
-
-```text
-The stream or file could not be opened for writing
-```
-
-### Solutions
-
-**Step 1 — Check Current User**
+**VPS — site user:**
 
 ```bash
 whoami
-```
-
-You should normally be working as the dedicated CloudPanel site user.
-
-**Step 2 — Check Permissions**
-
-```bash
 ls -ld storage bootstrap/cache
 ```
 
-**Step 3 — Ensure Appropriate Write Permissions**
-
-If ownership and group access are already configured correctly:
+**Fix:** Verify the site user owns the application and the PHP-FPM process has appropriate access. With correct ownership/group access, ensure writable directories with:
 
 ```bash
 chmod -R ug+rwX storage bootstrap/cache
 ```
 
-If errors continue, inspect the directory ownership and PHP-FPM process user.
+If it still fails, inspect parent directory access and process ownership. Avoid `chmod -R 777`; fix the specific ownership or access problem.
 
-> **Security:** Never use `chmod -R 777` as a general solution. Fix the actual ownership or permission problem instead.
+## 7. APP_KEY missing
 
----
+For `No application encryption key has been specified`:
 
-## 7. APP_KEY Missing or Application Key Error
+- **Existing production application:** Restore the original `APP_KEY` from its protected configuration backup.
+- **Brand-new environment:** Generate a key with `php artisan key:generate` as the site user.
 
-**Problem:** Laravel reports:
+Afterward, run `php artisan optimize`. Generating a new key for existing production data can make encrypted values and sessions unreadable.
 
-```text
-No application encryption key has been specified.
-```
+## 8. 419 Page Expired or session problems
 
-### Solutions
+**Check:** `.env` has the correct HTTPS `APP_URL`. Review `SESSION_DRIVER`, any custom `SESSION_DOMAIN`, cookie settings, and the session backend:
 
-For a **brand-new application**, generate the key:
+| Driver | Check |
+| --- | --- |
+| Database | Session table exists and the database connection works |
+| Redis | Redis is reachable with the configured credentials |
+| File | Session storage is writable by PHP |
 
-```bash
-php artisan key:generate
-```
+In browser Developer Tools, check that session cookies are stored and sent to the intended domain and that forms include a valid CSRF token.
 
-Then refresh the configuration:
+**Fix:** Correct the session, cookie, or form configuration and run `php artisan optimize` as the site user. Keep CSRF protection enabled.
 
-```bash
-php artisan optimize
-```
+## 9. SSL or HTTPS problems
 
-For an **existing production application**, restore the original `APP_KEY` from a secure backup if it is missing.
-
-> **Warning:** Do not regenerate the application key on an existing production application. Changing it can make previously encrypted data and sessions unreadable.
-
----
-
-## 8. 419 Page Expired or Login Session Problems
-
-**Problem:** Users see:
-
-```text
-419 Page Expired
-```
-
-Or they cannot stay logged in after authentication.
-
-### Possible Causes
-
-- Session configuration problems.
-- Incorrect application domain.
-- Missing or expired CSRF token.
-- Session storage permissions.
-- Incorrect cookie settings.
-- Session backend unavailable.
-
-### Solutions
-
-**Step 1 — Check Environment Configuration**
-
-Open `.env`:
-
-```bash
-nano .env
-```
-
-Verify your application URL:
-
-```dotenv
-APP_URL=https://example.com
-```
-
-Also review your application's `SESSION_DRIVER` and any custom `SESSION_DOMAIN` or secure-cookie settings.
-
-**Step 2 — Check Session Storage**
-
-If using database sessions, verify that the required session table exists.
-
-If using Redis sessions, confirm Redis is running.
-
-If using file sessions, verify the storage directory permissions.
-
-**Step 3 — Check Browser Cookies**
-
-Use your browser's Developer Tools to check whether session cookies are being stored and sent correctly.
-
-**Step 4 — Refresh Configuration**
-
-After making necessary configuration changes:
-
-```bash
-php artisan optimize
-```
-
-> **Important:** Don't disable CSRF protection to fix a 419 error. Identify the session or token problem instead.
-
----
-
-## 9. SSL Certificate or HTTPS Problems
-
-**Problem:** Your browser displays:
-
-```text
-Your connection is not private
-```
-
-Or the website doesn't load over HTTPS.
-
-### Solutions
-
-**Step 1 — Check DNS**
-
-On your local computer:
+**Local computer:**
 
 ```bash
 nslookup example.com
-```
-
-Make sure your DNS configuration is correct.
-
-If you're using Cloudflare proxying, the returned IP may belong to Cloudflare rather than your VPS.
-
-**Step 2 — Check SSL in CloudPanel**
-
-1. Open **Sites → Your Website → Manage**.
-2. Navigate to **SSL/TLS**.
-3. Check the installed certificate.
-4. Install a Let's Encrypt certificate if required.
-
-**Step 3 — Check HTTPS**
-
-```bash
+curl -I http://example.com
 curl -I https://example.com
 ```
 
-**Step 4 — Check Firewall**
+**Check:** DNS points correctly, public ports 80/443 are allowed, and **CloudPanel → Your Site → SSL/TLS** lists a valid certificate for the requested hostname. Check conflicting AAAA records too.
 
-Make sure ports `80` and `443` are reachable.
+**Fix:** Correct DNS or firewall access, then request/install the certificate through CloudPanel. When using Cloudflare, start with DNS Only to isolate origin issues, then use **Full (strict)** when proxying. Proxied DNS normally returns Cloudflare IPs.
 
-If Cloudflare proxying is enabled, use **Full (strict)** with a valid origin certificate.
+See [SSL setup](docs/08-ssl-security.md). HTTP redirect loops may indicate incompatible proxy SSL settings.
 
-> **Note:** SSL issuance can fail if DNS records aren't correct or domain validation cannot reach your server.
+## 10. Git pull failed
 
-See [08 — SSL & Production Security](docs/08-ssl-security.md).
-
----
-
-## 10. Git Pull Failed
-
-**Problem:** You cannot pull the latest application code from GitHub.
-
-You may see:
-
-```text
-Permission denied (publickey)
-```
-
-or:
-
-```text
-fatal: Not possible to fast-forward
-```
-
-### Solutions
-
-**Step 1 — Check Git Status**
+**VPS — site user:**
 
 ```bash
 git status
@@ -580,401 +208,148 @@ git branch --show-current
 git remote -v
 ```
 
-**Step 2 — Verify GitHub Access**
-
-For a private repository using the Deploy Key from Chapter 06:
+For `Permission denied (publickey)` on a private GitHub repository:
 
 ```bash
 ssh -i ~/.ssh/github_deploy -o IdentitiesOnly=yes -T git@github.com
 ```
 
-GitHub should confirm successful authentication, although it may return a nonzero exit code because shell access isn't provided.
+Successful GitHub authentication can return exit status `1` because shell access is unavailable. Verify the repository's read-only Deploy Key and local `core.sshCommand` from [Chapter 06](docs/06-deploy-laravel.md).
 
-**Step 3 — Review Git History**
+For a fast-forward failure, inspect history:
 
 ```bash
 git fetch origin
 git log --oneline -5
 ```
 
-If your branch has diverged, review the local and remote commits before deciding how to reconcile them.
+**Fix:** Reconcile the reviewed branch history or unexpected local changes before deploying. Avoid discarding production changes with blind resets, force pushes, or directory deletion.
 
-> **Important:** Avoid `git reset --hard`, `git push --force`, or deleting your project directory without understanding the consequences.
+## 11. Composer install failed
 
-See [09 — Updating Production](docs/09-updating-production.md).
-
----
-
-## 11. Composer Install Failed
-
-**Problem:** Composer reports missing PHP extensions, incompatible versions, or dependency errors.
-
-### Solutions
-
-**Check PHP and Composer:**
+**VPS — site user:**
 
 ```bash
 php -v
 composer --version
-```
-
-**Check Platform Requirements:**
-
-```bash
+php -m
 composer check-platform-reqs
 ```
 
-**Check Required Extensions:**
+**Check:** Compare runtime versions/extensions with `composer.json`, `composer.lock`, and the exact error. The website and terminal can use different PHP versions.
+
+**Fix:** Use compatible PHP versions and install/enable the required extensions for the relevant runtime. Keep the tested lockfile; avoid hiding incompatibilities with `--ignore-platform-reqs`.
+
+## 12. Queue jobs not processing
+
+**Check:** `QUEUE_CONNECTION` matches the intended backend and required tables exist for database queues.
+
+**VPS — root:**
 
 ```bash
-php -m
+supervisorctl status
 ```
 
-Compare the output with your project's requirements.
-
-Also verify the PHP version selected in CloudPanel.
-
-> **Note:** CloudPanel can use a different PHP version for your website and your SSH terminal. Both environments must support the dependencies they execute.
-
-Do not use `--ignore-platform-reqs` to hide production compatibility problems.
-
----
-
-## 12. Queue Jobs Not Processing
-
-**Problem:** Background tasks such as emails or notifications aren't being processed.
-
-### Possible Causes
-
-- Queue worker isn't running.
-- Incorrect queue connection.
-- Supervisor process stopped.
-- Job failed.
-- Queue configuration cache is outdated.
-
-### Solutions
-
-**Step 1 — Check Queue Configuration**
-
-Review `QUEUE_CONNECTION` in `.env`.
-
-For example:
-
-```dotenv
-QUEUE_CONNECTION=database
-```
-
-**Step 2 — Check Supervisor**
-
-As root or sudo:
-
-```bash
-sudo supervisorctl status
-```
-
-**Step 3 — Check Failed Jobs**
-
-As the site user:
+**VPS — site user**, inside the application:
 
 ```bash
 php artisan queue:failed
-```
-
-**Step 4 — Restart Workers**
-
-```bash
-php artisan queue:restart
-```
-
-**Step 5 — Check Logs**
-
-```bash
 tail -n 50 ~/queue-worker.log
 ```
 
-If using database queues, make sure the required database tables exist.
+**Fix:** Resolve worker/log errors and stale configuration. After code/config changes, use `php artisan optimize` and `php artisan queue:restart`; Supervisor must restart exited workers. The restart signal depends on working cache storage.
 
-See [Advanced — Queue Workers & Scheduler](docs/advanced/01-queue-and-scheduler.md).
+Review failures before retrying jobs, especially those performing external actions. See [queue setup](docs/advanced/01-queue-and-scheduler.md).
 
----
+## 13. Scheduler not running
 
-## 13. Laravel Scheduler Not Running
-
-**Problem:** Scheduled commands aren't executing automatically.
-
-### Solutions
-
-**Step 1 — List Scheduled Tasks**
+**VPS — site user:**
 
 ```bash
 php artisan schedule:list
-```
-
-**Step 2 — Run the Scheduler Manually**
-
-```bash
 php artisan schedule:run
+command -v php
 ```
 
-**Step 3 — Verify CloudPanel Cron**
-
-Open:
-
-**Sites → Your Website → Manage → Cron Jobs**
-
-Make sure a Cron Job runs every minute.
-
-Example:
+**Check:** **CloudPanel → Your Site → Cron Jobs** has one entry running every minute:
 
 ```bash
 cd /home/SITE_USER/htdocs/example.com && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Verify that the PHP path matches the version required by your application.
+**Fix:** Correct the site user, application directory, PHP path, or task definitions. Check the server/task timezones. Temporarily log Cron output to a writable file for errors.
 
-Also check the VPS timezone and the timezone configured for your scheduled tasks.
+## 14. Reverb not connecting
 
----
+**VPS — root:** Check `supervisorctl status laravel-reverb`.
 
-## 14. Laravel Reverb WebSocket Not Connecting
-
-**Problem:** Real-time notifications, chat, or other WebSocket features aren't working.
-
-### Solutions
-
-**Step 1 — Check Reverb Process**
-
-As root or sudo:
-
-```bash
-sudo supervisorctl status laravel-reverb
-```
-
-**Step 2 — Check Internal Port**
+**VPS — site user:**
 
 ```bash
 ss -ltn | grep ':9000'
+tail -n 50 ~/reverb.log
 ```
 
-In our guide, Reverb listens on:
+**Check:** Reverb listens on `127.0.0.1:9000`, and the Nginx `/app/` and `/apps/` locations proxy to that port. Production host, scheme, credentials, and built frontend values must agree.
 
-```text
-127.0.0.1:9000
-```
+In **Developer Tools → Network → WS**, expect a `wss://` connection with status `101`.
 
-**Step 3 — Check Environment Configuration**
+**Fix:** Correct the process/proxy/configuration error and rebuild frontend assets if Vite values changed. If connections work but events never arrive, inspect queues and channel authorization. Follow [Reverb setup](docs/advanced/02-laravel-reverb.md); keep the internal port private.
 
-Verify that your Reverb host, port, scheme, and credentials match the deployed configuration.
+## 15. Redis connection refused
 
-**Step 4 — Check Nginx Vhost**
-
-Make sure the `/app/` and `/apps/` paths proxy to the correct internal Reverb port.
-
-**Step 5 — Check Browser**
-
-Open Developer Tools → Network → WS.
-
-Look for a secure WebSocket connection:
-
-```text
-wss://example.com/app/YOUR_APP_KEY
-```
-
-A successful handshake returns HTTP status `101`.
-
-If connections succeed but events don't arrive, also check broadcasting authorization and queue workers.
-
-See [Advanced — Laravel Reverb](docs/advanced/02-laravel-reverb.md).
-
----
-
-## 15. Redis Connection Refused
-
-**Problem:** Laravel cannot connect to Redis.
-
-### Solutions
-
-**Check Redis Service:**
+**VPS — root:**
 
 ```bash
-sudo systemctl status redis-server
-```
-
-**Test Redis:**
-
-```bash
+systemctl status redis-server
 redis-cli ping
+ss -lntp | grep ':6379'
 ```
 
-For a local instance without authentication, the expected result is:
+An unauthenticated local instance should return `PONG`. If authentication is enabled, use its configured credentials.
 
-```text
-PONG
-```
+**Check:** Laravel uses the intended host, port, credentials, and PhpRedis/Predis client. The correct PHP runtime must have the client available.
 
-**Check Listening Port:**
+**Fix:** Resolve service, client, or configuration errors, then rebuild Laravel's configuration cache. Keep Redis local and its security controls enabled. See [Redis setup](docs/advanced/03-redis.md).
 
-```bash
-sudo ss -lntp | grep ':6379'
-```
+## 16. Cannot access CloudPanel
 
-Verify your Laravel `.env`:
-
-```dotenv
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
-```
-
-If Redis uses authentication, configure the appropriate credentials.
-
-Make sure the correct PhpRedis extension or Predis package is available.
-
-> **Security:** Don't expose Redis publicly or disable authentication just to fix connection problems.
-
-See [Advanced — Redis](docs/advanced/03-redis.md).
-
----
-
-## 16. Cannot Access CloudPanel
-
-**Problem:** You cannot open CloudPanel on port `8443`.
-
-### Solutions
-
-If you're using the SSH tunnel method from Chapter 04, run this on your local computer:
+**Local computer:** Start the tunnel and keep its terminal open:
 
 ```bash
 ssh -i ~/.ssh/laravel_vps -N -L 8443:127.0.0.1:8443 root@SERVER_IP
 ```
 
-Keep the terminal open.
+Open `https://localhost:8443`.
 
-Then visit:
+**Check:** SSH works, local port 8443 is free, and CloudPanel is running on the server. Review server/provider firewall rules if needed.
 
-```text
-https://localhost:8443
-```
+**Fix:** Resolve the SSH, local port, or CloudPanel service error. Keep public port 8443 blocked. See [CloudPanel installation](docs/04-cloudpanel-installation.md).
 
-If it fails:
+## 17. Website suddenly slow
 
-1. Verify SSH access to the VPS.
-2. Make sure another local application isn't already using port `8443`.
-3. Check whether the CloudPanel service is running on the VPS.
-4. Review server and provider firewall settings.
-
-> **Security:** Don't expose port `8443` publicly just to troubleshoot CloudPanel. Use the SSH tunnel or another secured administration method.
-
----
-
-## 17. Website Suddenly Becomes Slow
-
-**Problem:** Your application is much slower than usual.
-
-### Possible Causes
-
-- High CPU usage.
-- Insufficient RAM.
-- Disk space running low.
-- Slow database queries.
-- Too many background workers.
-- Redis or other services consuming memory.
-
-### Solutions
-
-Run on your VPS:
+**VPS — root:**
 
 ```bash
-# Check CPU and running processes
 top
-
-# Check memory
 free -h
-
-# Check disk usage
 df -h
-
-# Check active services
-sudo systemctl status nginx
-sudo systemctl status mysql
+systemctl status nginx
+systemctl status mysql
 ```
 
-For applications using Redis:
+If Redis is used, check `redis-cli INFO memory | grep used_memory_human`.
 
-```bash
-redis-cli INFO memory | grep used_memory_human
-```
+**Check:** CPU, RAM, disk space, slow database queries, and queue activity. Review logs for repeated failures or exhausted resources.
 
-Also review Laravel logs, database performance, and queue worker activity.
+**Fix:** Address the observed bottleneck, such as an expensive query, excessive worker count, or full disk. Measure again before deciding whether more VPS resources are needed.
 
-> **Note:** Don't immediately upgrade your VPS without identifying the actual bottleneck. A slow query or poorly configured worker can cause problems even on a larger server.
+## If you still need help
 
----
+Collect the exact error, triggering command/action, Laravel/PHP versions, relevant sanitized logs, and recent changes. Verify the affected feature after the fix.
 
-## Quick Troubleshooting Reference
+Keep passwords, tokens, private SSH keys, and production `.env` contents out of shared logs or GitHub issues.
 
-| Problem | First Thing to Check |
-| --- | --- |
-| 500 Internal Server Error | Laravel and PHP logs |
-| 502 Bad Gateway | PHP-FPM and Nginx |
-| 403 Forbidden | Document root and permissions |
-| 404 Not Found | Laravel routes and Vhost |
-| Missing CSS / JS | `npm run build` |
-| Database Error | `.env` and MySQL |
-| Permission Denied | File ownership and permissions |
-| Missing APP_KEY | Existing `.env` and key backup |
-| 419 Page Expired | Sessions, cookies, CSRF |
-| SSL Error | DNS and CloudPanel SSL |
-| Git Pull Failed | SSH key, branch, Git status |
-| Composer Error | PHP version and extensions |
-| Queue Not Working | Supervisor and failed jobs |
-| Scheduler Not Running | CloudPanel Cron Job |
-| Reverb Not Connecting | Supervisor, Nginx, WebSocket port |
-| Redis Error | Redis service and connection |
-| CloudPanel Not Accessible | SSH tunnel and port 8443 |
-| Website Slow | CPU, RAM, disk and database |
-
----
-
-## Before Asking for Help
-
-If you still can't resolve an issue, collect the following information:
-
-1. The exact error message.
-2. The command or action that caused it.
-3. Your Laravel and PHP versions.
-4. The relevant application or service log lines.
-5. What you changed before the problem started.
-
-Avoid sharing passwords, API tokens, database credentials, private SSH keys, or your production `.env` contents.
-
-When asking for help on GitHub, provide a minimal example or sanitized log output.
-
----
-
-## Final Security Reminders
-
-- Keep `APP_DEBUG=false` in production.
-- Never expose your `.env` file.
-- Never use `chmod -R 777` as a general permission fix.
-- Avoid destructive database commands on production.
-- Don't regenerate an existing production `APP_KEY`.
-- Don't expose Redis or internal WebSocket ports publicly.
-- Back up important data before major changes.
-- Review logs before restarting or changing services.
-
----
-
-## Official References
-
-- [Laravel Documentation](https://laravel.com/docs)
-- [CloudPanel Documentation](https://www.cloudpanel.io/docs/v2/)
-- [CloudPanel Logs](https://www.cloudpanel.io/docs/v2/frontend-area/logs/)
-- [Laravel Deployment](https://laravel.com/docs/12.x/deployment)
-- [Laravel Queues](https://laravel.com/docs/12.x/queues)
-- [Laravel Reverb](https://laravel.com/docs/12.x/reverb)
-
----
+References: [Laravel deployment](https://laravel.com/docs/deployment), [CloudPanel logs](https://www.cloudpanel.io/docs/v2/frontend-area/logs/).
 
 **Back to:** [Laravel Deployment Guide](README.md)
-
-Made with ❤️ by [HiT Myanmar](https://hitmyanmar.com)

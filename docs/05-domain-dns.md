@@ -1,147 +1,82 @@
+# 05 — Domain & DNS
 
-# 05 — Domain and DNS Configuration
+Point your domain to the VPS so visitors can reach your application by name.
 
-Before deploying your Laravel application, you need to point your domain name to your VPS using DNS records.
+**Before you start:** Have your VPS public IPv4 address and access to your domain's DNS settings.
 
-This allows users to access your website using a domain such as `example.com` instead of your server's IP address.
+## 1. Open the correct DNS settings
 
-## 1. Access Your DNS Management
+Edit records at the provider managing your domain's **authoritative nameservers**. This may be your registrar or a separate service such as Cloudflare.
 
-Log in to your domain registrar or DNS provider and find the **DNS Management**, **DNS Records**, or **DNS Zone** section.
+Typical locations:
 
-For example:
+- Spaceship: **Domain Management → DNS**.
+- Namecheap: **Domain List → Manage → Advanced DNS**.
+- Cloudflare: **Your domain → DNS → Records**.
 
-- **Spaceship:** Domain Management → DNS
-- **Namecheap:** Domain List → Manage → Advanced DNS
-- **Cloudflare:** Select your domain → DNS → Records
+## 2. Add your website records
 
-> **Note:** Your domain registrar and DNS provider may be different. Make sure you're editing the DNS records at the provider managing your domain's authoritative nameservers.
-
-## 2. Point Your Domain to the VPS
-
-To connect your main domain (`example.com`) to your VPS, create an **A record**.
+For an application at `example.com`, add:
 
 | Type | Name | Value | TTL |
 | --- | --- | --- | --- |
-| A | @ | SERVER_IP | Auto |
+| A | @ | SERVER_IP | Auto/default |
+| CNAME | www | example.com | Auto/default |
 
-Replace `SERVER_IP` with your VPS public IPv4 address.
+An **A record** points a name to an IPv4 address. `@` means the root domain; some providers use a blank field. A **CNAME** makes `www` follow the main domain. The `www` record is optional.
 
-- **Type:** `A` maps a domain to an IPv4 address.
-- **Name:** `@` represents your root domain (`example.com`).
-- **Value:** Your VPS public IPv4 address.
-- **TTL:** Leave it as Auto or the provider's default.
+DNS directs traffic to the server. Redirecting `www` to the main domain requires website configuration separately.
 
-Some DNS providers use a blank Name field instead of `@`.
+> Replace conflicting website records, including outdated A or AAAA records. Keep unrelated MX and TXT records used for email or domain verification.
 
-### Configure the www Subdomain (Optional)
+<details>
+<summary>Optional: Deploy on a subdomain</summary>
 
-If you also want visitors to access your website using `www.example.com`, create a **CNAME record**.
-
-| Type | Name | Value | TTL |
-| --- | --- | --- | --- |
-| CNAME | www | example.com | Auto |
-
-Your DNS records should look similar to this:
+For `app.example.com`, create this record instead:
 
 | Type | Name | Value |
 | --- | --- | --- |
-| A | @ | SERVER_IP |
-| CNAME | www | example.com |
+| A | app | SERVER_IP |
 
-> **Note:** DNS only directs visitors to your server. It does not automatically redirect `www.example.com` to `example.com` or vice versa. You can configure the preferred domain later.
+Use `app.example.com` when creating the CloudPanel site and following later chapters. The main domain can keep pointing elsewhere.
 
-## 3. Using a Subdomain (Optional)
+</details>
 
-If you want to host your Laravel application on a subdomain such as `app.example.com`, create an A record:
+<details>
+<summary>Optional: Use Cloudflare DNS</summary>
 
-| Type | Name | Value | TTL |
-| --- | --- | --- | --- |
-| A | app | SERVER_IP | Auto |
+Start with **DNS Only** (gray cloud). This sends traffic directly to your VPS and simplifies initial verification.
 
-This points `app.example.com` to your VPS without affecting the main domain.
+After installing your origin SSL certificate in Chapter 08, you can enable **Proxied** (orange cloud) and select **Full (strict)** SSL/TLS mode.
 
-You can use the same VPS for multiple domains or subdomains by creating separate websites in CloudPanel.
+If your domain was purchased elsewhere, using Cloudflare DNS requires switching to the nameservers Cloudflare provides. See [Cloudflare DNS documentation](https://developers.cloudflare.com/dns/).
 
-## 4. Using Cloudflare DNS (Optional)
+</details>
 
-If you're using Cloudflare to manage DNS, you'll see a **Proxy Status** option when creating A or CNAME records.
+## 3. Verify the records
 
-Cloudflare provides two options:
-
-- **DNS Only (Gray Cloud):** Traffic connects directly to your VPS.
-- **Proxied (Orange Cloud):** Website traffic passes through Cloudflare before reaching your VPS.
-
-For initial deployment, you can use **DNS Only** to simplify DNS verification and SSL troubleshooting.
-
-After configuring a valid SSL certificate on your VPS, you can enable **Proxied** if you want to use Cloudflare's security and performance features.
-
-If enabling the Cloudflare proxy, configure SSL/TLS mode to **Full (strict)** when your origin server has a valid certificate.
-
-> **Important:** Cloudflare Registrar requires Cloudflare nameservers. If you bought your domain elsewhere and want to use Cloudflare DNS, you must configure the nameservers provided by Cloudflare.
-
-Official documentation: https://developers.cloudflare.com/dns/
-
-## 5. Verify DNS Configuration
-
-After saving your DNS records, verify that your domain resolves correctly.
-
-Open a terminal on your **local computer**.
-
-Check your main domain:
+**Local computer:** Replace the example domain:
 
 ```bash
 nslookup example.com
 ```
 
-Check the `www` subdomain if configured:
+With DNS Only, the result should include your VPS IP. If you added `www`, check it too:
 
 ```bash
 nslookup www.example.com
 ```
 
-Replace `example.com` with your actual domain name.
-
-**Expected result:** If you are using DNS Only, the domain should resolve to your VPS public IPv4 address.
-
-If you're using Cloudflare Proxied mode, the lookup will normally return Cloudflare IP addresses instead.
-
-You can also check your domain's nameservers:
+To see which nameservers manage the domain:
 
 ```bash
 nslookup -type=NS example.com
 ```
 
-These commands can be used on Windows (Git Bash), macOS, and Linux when `nslookup` is available.
+DNS changes can take time because of caching. If the IP is wrong, check the authoritative provider, record values, and conflicting records, then allow caches to refresh. Cloudflare Proxied records normally return Cloudflare IPs.
 
-### DNS Propagation
+## Check before continuing
 
-DNS changes may take some time to appear everywhere due to caching and nameserver updates.
+Your application domain resolves to the intended server. The website may still be unavailable until Laravel is deployed.
 
-If your domain doesn't resolve correctly:
-
-1. Verify the DNS records contain the correct IP address.
-2. Make sure you're editing the correct DNS provider.
-3. Check for conflicting or outdated A, AAAA, or CNAME records.
-4. Allow time for DNS caches to refresh.
-5. Run `nslookup` again.
-
-> **Important:** Do not remove unrelated DNS records such as MX or TXT records used for email and domain verification. Only modify records relevant to your website.
-
-## 6. Verify Configuration
-
-Before continuing, make sure:
-
-- [ ] Your domain has an A record pointing to your VPS.
-- [ ] The `www` or application subdomain is configured if needed.
-- [ ] DNS records are managed by the correct provider.
-- [ ] Your domain resolves correctly using `nslookup`.
-- [ ] There are no conflicting DNS records.
-
-Your domain is now configured to point to your VPS.
-
-The website itself may not be accessible yet because we haven't deployed the Laravel application.
-
----
-
-**Next:** [06 — Deploy Laravel from GitHub](06-deploy-laravel.md)
+**Next:** [06 — Deploy Laravel](06-deploy-laravel.md)

@@ -1,204 +1,83 @@
-
 # Laravel Deployment Guide
 
-A practical, step-by-step guide to deploying an existing **Laravel application on an Ubuntu VPS using CloudPanel**.
+Deploy an existing **Laravel application to an Ubuntu VPS using CloudPanel**, from your first SSH connection to a live HTTPS website.
 
-Learn how to configure your server, connect a domain, deploy Laravel from GitHub, enable HTTPS, update your application, and manage backups.
+This guide is for Laravel developers who are new to VPS deployment. You need basic Git and terminal knowledge; server administration experience is optional.
 
-This guide also includes optional advanced topics such as queue workers, Laravel Reverb, Redis, and automated deployments.
+## Before you start
 
-## Who Is This Guide For?
+Have a working Laravel application on GitHub, a domain name, and a fresh Ubuntu VPS with administrator access. Chapter 02 helps you choose a domain and server.
 
-This guide is for developers who:
+Use **Git Bash on Windows**, or Terminal on macOS/Linux. Commands use Bash syntax and are labeled by where they run:
 
-- Already know how to build Laravel applications.
-- Want to deploy their applications to a real VPS.
-- Are new to server administration or production deployment.
-- Prefer practical instructions over complicated infrastructure setups.
-
-**You don't need prior VPS or CloudPanel experience.**
-
-> This guide focuses on deploying an **existing Laravel application**, not teaching Laravel development from scratch.
-
-## Technologies Covered
-
-| Technology | Purpose |
+| Label | Where to run commands |
 | --- | --- |
-| Ubuntu Server | VPS operating system |
-| CloudPanel | Server and website management |
-| Nginx | Web server |
-| PHP & Composer | Laravel backend |
-| MySQL | Application database |
-| Node.js & npm | Frontend asset builds |
-| Git & GitHub | Source code management |
-| Let's Encrypt | Free SSL certificates |
-| Supervisor | Background process management |
-| Laravel Reverb | Real-time WebSockets |
-| Redis | Cache, sessions, and queues |
-| GitHub Actions | Automated deployment |
+| **Local computer** | Your own computer |
+| **VPS — root** | SSH session with administrator privileges |
+| **VPS — site user** | CloudPanel's dedicated Linux user for your application |
 
-Not every application needs all these technologies. Advanced services are optional.
+Replace `SERVER_IP`, `SITE_USER`, and `example.com` with your own values throughout the guide.
 
-## Prerequisites
+## Core guide
 
-Before getting started, you should have:
+Follow these chapters in order for your first deployment.
 
-- Basic knowledge of Laravel.
-- An existing Laravel application hosted on GitHub.
-- A domain name.
-- An Ubuntu VPS or plans to purchase one.
-- Basic familiarity with Git and terminal commands.
-
-### Supported Development Computers
-
-You can follow this guide using:
-
-- **Windows:** Git Bash (Git for Windows)
-- **macOS:** Terminal
-- **Linux:** Terminal
-
-We'll use Bash-compatible commands throughout the guide.
-
-Commands are labeled according to where they should run: your **local computer** or your **Ubuntu VPS**.
-
-## Core Deployment Guide
-
-Follow these chapters in order if you're deploying a Laravel application for the first time.
-
-| # | Chapter | What You'll Learn |
+| # | Chapter | Goal |
 | --- | --- | --- |
-| 01 | [Introduction](docs/01-introduction.md) | Overview, requirements, and deployment workflow |
-| 02 | [Domain & VPS](docs/02-domain-and-vps.md) | Choose and purchase a domain and VPS |
-| 03 | [VPS Initial Setup](docs/03-vps-initial-setup.md) | SSH keys, server access, and firewall |
+| 01 | [Introduction](docs/01-introduction.md) | Understand the setup and command conventions |
+| 02 | [Domain & VPS](docs/02-domain-and-vps.md) | Choose your domain and server |
+| 03 | [VPS Initial Setup](docs/03-vps-initial-setup.md) | Set up SSH keys and a firewall |
 | 04 | [CloudPanel Installation](docs/04-cloudpanel-installation.md) | Install CloudPanel and secure admin access |
-| 05 | [Domain & DNS](docs/05-domain-dns.md) | Connect your domain to the VPS |
-| 06 | [Deploy Laravel](docs/06-deploy-laravel.md) | Create a PHP site and clone Laravel from GitHub |
-| 07 | [Production Setup](docs/07-production-setup.md) | Composer, `.env`, MySQL, migrations, and assets |
-| 08 | [SSL & Security](docs/08-ssl-security.md) | Enable HTTPS and verify production security |
-| 09 | [Updating Production](docs/09-updating-production.md) | Deploy new changes using Git |
-| 10 | [Backups & Recovery](docs/10-backups.md) | Back up and restore your application data |
+| 05 | [Domain & DNS](docs/05-domain-dns.md) | Point your domain to the VPS |
+| 06 | [Deploy Laravel](docs/06-deploy-laravel.md) | Create a site and clone your GitHub repository |
+| 07 | [Production Setup](docs/07-production-setup.md) | Configure Laravel, database, and frontend assets |
+| 08 | [SSL & Security](docs/08-ssl-security.md) | Enable HTTPS and test your live site |
+| 09 | [Updating Production](docs/09-updating-production.md) | Deploy new changes safely |
+| 10 | [Backups & Recovery](docs/10-backups.md) | Protect and restore application data |
 
 **Start here:** [01 — Introduction](docs/01-introduction.md)
 
-## Advanced Topics (Optional)
+## Optional advanced topics
 
-Once your Laravel application is running, you can explore additional production features.
+Once the site works, add the services your application needs. Reverb and Redis queues use the Supervisor setup in the queue chapter.
 
-| # | Chapter | What You'll Learn |
-| --- | --- | --- |
-| 01 | [Queue Workers & Scheduler](docs/advanced/01-queue-and-scheduler.md) | CloudPanel Cron Jobs and Supervisor |
-| 02 | [Laravel Reverb](docs/advanced/02-laravel-reverb.md) | Production WebSockets and real-time features |
-| 03 | [Redis](docs/advanced/03-redis.md) | Redis caching, sessions, and queues |
-| 04 | [CI/CD with GitHub Actions](docs/advanced/04-ci-cd.md) | Automated Laravel deployments |
+| Topic | Goal |
+| --- | --- |
+| [Queue Workers & Scheduler](docs/advanced/01-queue-and-scheduler.md) | Process background jobs and scheduled tasks |
+| [Laravel Reverb](docs/advanced/02-laravel-reverb.md) | Run real-time WebSockets |
+| [Redis](docs/advanced/03-redis.md) | Use Redis for cache, sessions, or queues |
+| [GitHub Actions](docs/advanced/04-ci-cd.md) | Automate your deployment commands |
 
-These chapters are independent of the core guide. Follow only the topics your application needs.
-
-## Deployment Workflow
-
-The main deployment process looks like this:
+## How the setup works
 
 ```text
-Domain + Ubuntu VPS
-        |
-        v
-Initial Server Setup
-        |
-        v
-Install CloudPanel
-        |
-        v
-Configure Domain DNS
-        |
-        v
-Create Laravel Website
-        |
-        v
-Clone Project from GitHub
-        |
-        v
-Configure Production Environment
-        |
-        v
-Install Dependencies & Build Assets
-        |
-        v
-Enable HTTPS
-        |
-        v
-Application Live!
-        |
-        v
-Updates, Monitoring & Backups
+Your computer → GitHub → Ubuntu VPS + CloudPanel
+                               ↑
+                        Domain DNS records
+                               |
+                    Nginx → PHP-FPM → Laravel
+                                        |
+                                      MySQL
 ```
 
-## Example Application
+CloudPanel manages websites, PHP, Nginx, databases, and Let's Encrypt certificates. You use SSH for Git, Composer, Artisan, and npm commands.
 
-This guide works with typical Laravel applications, including:
+The guide covers Blade, APIs, and Vue/React with Inertia. Frontend assets are built with Vite when needed. Inertia server-side rendering (SSR) requires an additional Node.js service beyond this guide's basic setup.
 
-- Laravel + Blade
-- Laravel + Vue + Inertia.js
-- Laravel + React + Inertia.js
-- Laravel REST APIs
+Updates happen directly in the live application directory, so brief downtime is possible. Applications that need zero downtime require a release-based deployment approach.
 
-Some applications may require additional configuration depending on their dependencies and architecture.
+## Quick references
 
-The guide uses `example.com`, `SITE_USER`, and `SERVER_IP` as placeholders. Replace them with your actual values when following the instructions.
+- [Cheatsheet](CHEATSHEET.md) — everyday commands.
+- [Troubleshooting](TROUBLESHOOTING.md) — common errors and what to check.
+- [Laravel documentation](https://laravel.com/docs) and [CloudPanel documentation](https://www.cloudpanel.io/docs/v2/) — version-specific details.
 
-## Security Notes
+Use SSH keys, keep production secrets out of Git, and maintain backups outside your VPS. Each chapter includes the precautions relevant to its steps. Verify commands against your environment before using them on production.
 
-Deploying an application to production involves handling server credentials and sensitive application data.
+## Contributing and license
 
-Always follow these basic practices:
+Issues and pull requests are welcome. Keep explanations practical and beginner-friendly.
 
-- Use SSH keys for server access.
-- Restrict CloudPanel administrator access.
-- Never commit production `.env` files or private keys to GitHub.
-- Keep `APP_DEBUG=false` in production.
-- Use HTTPS for public websites.
-- Avoid exposing unnecessary server ports.
-- Keep your server and application dependencies updated.
-- Maintain backups outside your VPS.
-
-The guide demonstrates a practical starting point for deployment, not a complete security audit or a high-availability infrastructure design.
-
-## Official Documentation
-
-For further information, refer to:
-
-- [Laravel Documentation](https://laravel.com/docs)
-- [CloudPanel Documentation](https://www.cloudpanel.io/docs/v2/)
-- [Ubuntu Server Documentation](https://ubuntu.com/server/docs)
-- [GitHub Documentation](https://docs.github.com/)
-- [Let's Encrypt](https://letsencrypt.org/)
-
-## Contributing
-
-Contributions and improvements are welcome.
-
-If you find an error, have a suggestion, or want to improve an explanation, feel free to open a GitHub Issue or submit a Pull Request.
-
-Please keep contributions practical, clear, and beginner-friendly for developers learning server deployment.
-
-## Disclaimer
-
-This guide is provided for educational purposes.
-
-Server environments, software versions, and hosting providers may differ. Always verify commands and configurations before executing them on a production server.
-
-Back up important data before making significant changes.
-
----
-
-
-## License
-
-This project is open-source and available under the [MIT License](LICENSE).
-
-Copyright © 2026 HiT Myanmar.
-
-
----
-
-**Happy Deploying!**
+Available under the [MIT License](LICENSE). Copyright © 2026 HiT Myanmar.
 
 Made with ❤️ by [HiT Myanmar](https://hitmyanmar.com)

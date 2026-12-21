@@ -1,39 +1,28 @@
 # 03 — VPS Initial Setup & Security
 
-Before installing CloudPanel, we need to prepare our Ubuntu VPS, configure SSH access, and secure the server using a firewall.
+Set up SSH key access and a firewall before installing CloudPanel.
 
-This guide uses **Ubuntu 26.04 LTS**. Check [CloudPanel's supported operating systems](https://www.cloudpanel.io/docs/v2/requirements/) before provisioning.
+**Before you start:** Use a clean Ubuntu 26.04 LTS VPS, as selected in [Chapter 02](02-domain-and-vps.md). Keep your provider's recovery console available.
 
-## 1. Prepare Your VPS
+## 1. Connect to the server
 
-Depending on your VPS provider, you can select the operating system during purchase or install it afterward.
-
-1. Install **Ubuntu 26.04 LTS** on your VPS.
-2. Obtain your server's **public IPv4 address** and initial SSH credentials.
-3. Make sure your provider offers a **web console or rescue console** for recovery.
-4. Enable **Two-Factor Authentication (2FA)** on your hosting provider account.
-
-> **Note:** CloudPanel requires a clean server. Reinstalling an existing VPS may erase its data. Back up important files before reinstalling.
-
-## 2. Connect to Your VPS
-
-If your VPS provider supplied a root password, open your **local terminal** and run:
+**Local computer** — if your provider supplied a root password:
 
 ```bash
 ssh root@SERVER_IP
 ```
 
-Enter the root password when prompted.
-
-If your VPS already has your SSH public key installed, you can connect using the corresponding private key:
+If you already installed an SSH public key, use its matching private key:
 
 ```bash
 ssh -i ~/.ssh/laravel_vps root@SERVER_IP
 ```
 
-Replace `SERVER_IP` with your VPS public IP address. Some providers use a username other than `root`.
+Use your provider's login username if it differs from `root`. For a sudo account, use `sudo -i` when a later step requires a root shell.
 
-Once connected, verify your operating system and server resources:
+On your first SSH connection, a server identity prompt is normal. Verifying the fingerprint through your VPS provider’s console is recommended before accepting
+
+**VPS — root:** Check the OS, memory, and disk:
 
 ```bash
 cat /etc/os-release
@@ -41,204 +30,90 @@ free -h
 df -h
 ```
 
-You can disconnect from the VPS using:
+## 2. Create an SSH key
 
-```bash
-exit
-```
+Skip this step if you already have a working key for this VPS.
 
-## 3. Set Up SSH Key Authentication
-
-SSH keys provide a more secure way to access your VPS without relying on a server password.
-
-Each computer can have its own SSH key pair, and a VPS can authorize multiple public keys.
-
-### Generate an SSH Key Pair
-
-Run the following commands on your **local computer**, not on the VPS.
-
-First, make sure the `.ssh` directory exists:
+**Local computer** — open a separate terminal:
 
 ```bash
 mkdir -p ~/.ssh
-```
-
-Generate a new SSH key pair:
-
-```bash
 ssh-keygen -t ed25519 -f ~/.ssh/laravel_vps -C "laravel-vps"
 ```
 
-Set a passphrase when prompted for additional security.
+Set a passphrase when prompted. If that filename already exists, choose another name to avoid overwriting it.
 
-> **Important:** If `laravel_vps` already exists, do not overwrite it. Choose another filename instead.
+| File                     | Purpose                             |
+| ------------------------ | ----------------------------------- |
+| `~/.ssh/laravel_vps`     | Private key; stays on your computer |
+| `~/.ssh/laravel_vps.pub` | Public key; add this to the server  |
 
-This generates two files:
-
-- `~/.ssh/laravel_vps` — **Private key** (keep it on your computer).
-- `~/.ssh/laravel_vps.pub` — **Public key** (add it to your VPS).
-
-Display your public key:
-
-```bash
-cat ~/.ssh/laravel_vps.pub
-```
-
-### Add Your Public Key to the VPS
-
-There are two scenarios depending on your VPS provider.
-
-**Option A — During VPS Creation**
-
-Some providers allow you to configure an SSH public key while creating a VPS.
-
-1. Generate your SSH key pair before creating the VPS.
-2. Copy the public key using the command above.
-3. Find the **SSH Keys** section in your VPS provider's dashboard.
-4. Paste your public key.
-5. Complete VPS creation.
-
-The provider will configure the public key for the appropriate SSH user.
-
-**Option B — Existing VPS with Password Authentication**
-
-If your VPS provider supplied a root password and the server is already running, you can add your public key manually.
-
-Run this command on your **local computer**:
+For a new VPS, you can add the public key through the provider's setup page. For an existing password-based login, run this on your **local computer**:
 
 ```bash
 cat ~/.ssh/laravel_vps.pub | ssh root@SERVER_IP \
 'umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys; chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys'
 ```
 
-Enter your VPS root password when prompted.
+Enter the server password when asked. This adds the public key and sets the SSH directory permissions.
 
-This command:
+## 3. Test key access
 
-1. Reads your local SSH public key.
-2. Connects to your VPS using SSH.
-3. Creates the server's `.ssh` directory if necessary.
-4. Adds the public key to `~/.ssh/authorized_keys`.
-5. Sets secure file permissions.
-
-This works in **Windows Git Bash, macOS Terminal, and Linux Terminal**.
-
-If your provider uses a different SSH username, replace `root` with that username.
-
-### Verify SSH Key Authentication
-
-Open a **new terminal** on your local computer and run:
+Keep your current server session open. In a new **local computer** terminal, run:
 
 ```bash
-ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no -i ~/.ssh/laravel_vps root@SERVER_IP
+ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no \
+-i ~/.ssh/laravel_vps root@SERVER_IP
 ```
 
-If the connection succeeds, your SSH key authentication is working.
+You may be asked for the key's passphrase. A successful login without the server account password confirms key access works.
 
-You may be prompted for your **private key passphrase**, but not your VPS root password.
+Only consider disabling SSH password authentication after this test succeeds and recovery-console access is confirmed. For another computer, create a separate key pair and add its public key too.
 
-> **Security:** After verifying SSH key authentication and confirming recovery-console access, consider disabling SSH password authentication for better security. Do not disable it before testing your SSH key.
+## 4. Configure the firewall
 
-### Access Your VPS from Multiple Computers
+Use your **VPS provider's firewall** when available. Create inbound rules and attach them to the VPS:
 
-If you want to access the same VPS from another computer:
+| TCP port | Allow from                     | Purpose                         |
+| -------- | ------------------------------ | ------------------------------- |
+| 22       | Your trusted IP when practical | SSH                             |
+| 80       | Anywhere                       | HTTP and certificate validation |
+| 443      | Anywhere                       | HTTPS                           |
 
-1. Generate a separate SSH key pair on that computer.
-2. Add its public key to the VPS user's `~/.ssh/authorized_keys` file.
-3. Connect using that computer's private key.
+Block other unsolicited inbound traffic, including **8443** (CloudPanel) and **3306** (MySQL). Verify that the provider's firewall uses an allowlist/default-deny policy.
 
-Each computer can have its own SSH key. You do not need to share the same private key between computers.
+> Keep port 8443 private before installation. An exposed first-run page could let someone else create the initial CloudPanel administrator. Chapter 04 uses an SSH tunnel for access.
 
----
+Test another SSH connection after applying the rules. If you use a custom SSH port, allow that port instead of 22.
 
-## 4. Configure the Firewall
+<details>
+<summary>Alternative: UFW when your provider has no firewall</summary>
 
-CloudPanel uses **TCP port 8443** for its administration interface.
-
-Before installing CloudPanel, restrict public access to this port. Otherwise, someone could access the initial setup page and create the first administrator account before you do.
-
-Choose **one** of the following firewall methods.
-
-### Option A — VPS Provider Firewall (Recommended)
-
-If your VPS provider offers a firewall or security group:
-
-1. Open the provider's **Firewall** or **Security Groups** page.
-2. Create inbound rules allowing:
-   - **TCP 22** (SSH) — from your trusted IP if practical.
-   - **TCP 80** (HTTP) — from anywhere.
-   - **TCP 443** (HTTPS) — from anywhere.
-3. Do **not** allow public access to:
-   - **TCP 8443** — CloudPanel administration.
-   - **TCP 3306** — MySQL.
-4. Ensure the firewall blocks other unsolicited inbound connections.
-5. Apply the firewall rules to your VPS.
-6. Verify that SSH access still works.
-
-> These steps assume an allowlist-based firewall. Verify your provider's default firewall behavior before applying the rules.
-
-### Option B — Ubuntu UFW Firewall
-
-If your provider does not offer a network firewall, you can use Ubuntu's built-in UFW firewall.
-
-Connect to your VPS and run:
+**VPS — root:** Keep the existing SSH session open while applying these rules:
 
 ```bash
-sudo apt update
-sudo apt install -y ufw
+apt update
+apt install -y ufw
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow 22/tcp
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw deny 8443/tcp
+ufw enable
+ufw status verbose
 ```
 
-Configure the firewall rules:
+Allow your actual SSH port before enabling UFW. Test access from a second terminal.
 
-```bash
-sudo ufw default deny incoming
-sudo ufw default allow outgoing
+CloudPanel may change UFW rules during installation. Recheck afterward and ensure 8443 remains blocked publicly. A provider firewall protects this port independently of local rule changes.
 
-sudo ufw allow 22/tcp
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
+</details>
 
-sudo ufw deny 8443/tcp
-```
+## Check before continuing
 
-Enable the firewall:
-
-```bash
-sudo ufw enable
-```
-
-Check the active rules:
-
-```bash
-sudo ufw status verbose
-```
-
-**Important:**
-
-- If SSH uses a different port, allow that port before enabling UFW.
-- Keep your existing SSH session open while configuring the firewall.
-- Test SSH access from a second terminal.
-- Make sure your VPS provider offers console or rescue access in case you get locked out.
-- CloudPanel may modify UFW rules during installation. Recheck the rules afterward and ensure port **8443 remains blocked from public access**.
-
-A provider-level firewall is preferable because it can prevent public access to port 8443 even if CloudPanel changes the server's UFW rules.
-
----
-
-## 5. Verify VPS Readiness
-
-Before installing CloudPanel, make sure:
-
-- [ ] Ubuntu 26.04 LTS is installed on a clean VPS.
-- [ ] SSH access works from your local computer.
-- [ ] SSH key authentication is configured and tested.
-- [ ] VPS console or rescue access is available.
-- [ ] Port **8443** is not publicly accessible.
-- [ ] Port **3306** is not publicly accessible.
-- [ ] Firewall rules are configured without blocking SSH.
-
-Your VPS is now ready for CloudPanel installation.
-
----
+- SSH key login works in a second terminal.
+- Recovery-console access is available.
+- The firewall allows SSH, HTTP, and HTTPS while keeping ports 8443 and 3306 private.
 
 **Next:** [04 — CloudPanel Installation](04-cloudpanel-installation.md)

@@ -1,285 +1,102 @@
 # 10 — Backups & Recovery
 
-Backups are essential for protecting your Laravel application from data loss, server failures, accidental deletion, and unsuccessful deployments.
+Protect your application's data and confirm that you can restore it.
 
-CloudPanel provides built-in database backups and supports remote backups, making it easier to protect your application without manually configuring every backup process.
+**Before you start:** Have access to CloudPanel, the site user, and backup storage outside the VPS.
 
-Official documentation:
+## 1. Decide what to protect
 
-- [CloudPanel Database Backups](https://www.cloudpanel.io/docs/v2/frontend-area/databases/)
-- [CloudPanel Remote Backups](https://www.cloudpanel.io/docs/v2/admin-area/backups/)
+| Data | What to save |
+| --- | --- |
+| Database | Users, orders, and other application records |
+| Uploads | All local upload directories or external object storage |
+| Environment | Production `.env`, including the original `APP_KEY` |
+| Code | Git repository and the deployed commit |
 
-## 1. What Should You Back Up?
+GitHub protects your committed code. Database records, uploads, and production secrets need separate backups.
 
-A Laravel application typically contains several types of important data.
+CloudPanel's default automatic database backups run nightly at **3:15 AM server time**, with **7 days** of retention. Check that they exist and are recent.
 
-| Data             | What to back up                               |
-| ---------------- | --------------------------------------------- |
-| Database         | Users, orders, application records, etc.      |
-| Uploaded Files   | Images, documents, and user uploads           |
-| Environment      | Production `.env` and important configuration |
-| Application Code | Git repository and deployed version           |
-
-Application source code is normally stored in GitHub, but the database, uploaded files, and production environment configuration require separate protection.
-
-> **Important:** Keep backups outside your VPS. If the VPS fails or is compromised, backups stored only on that server may also be lost.
-
-## 2. Automatic Database Backups in CloudPanel
-
-CloudPanel automatically creates a backup of each database.
-
-By default:
-
-- **Frequency:** Every night at 3:15 AM (server timezone).
-- **Retention:** 7 days.
-- **Location:** The website user's backup directory.
-
-```text
-/home/SITE_USER/backups/
-```
-
-### Check Existing Backups
-
-Connect to your VPS and switch to the CloudPanel site user, as explained in previous chapters.
-
-Run:
+**VPS — site user:**
 
 ```bash
 ls -lh ~/backups
 ```
 
-You should see backup files or directories created by CloudPanel.
+See [CloudPanel database backups](https://www.cloudpanel.io/docs/v2/frontend-area/databases/) for details. Adjust your backup frequency and retention to the amount of data you can afford to lose.
 
-> **Note:** Check that automatic backups are running successfully. Seven days of backups may not be enough for every production application.
+## 2. Create a manual backup
 
-For more information, see the [CloudPanel Database Documentation](https://www.cloudpanel.io/docs/v2/frontend-area/databases/).
-
-## 3. Create a Manual Database Backup
-
-Before deploying major updates or changing your database structure, it's a good idea to create a manual backup.
-
-CloudPanel provides a CLI command for exporting databases.
-
-### Create a Backup Directory
-
-Run these commands on the VPS as your **site user**:
+Before a major update, export the database as the **site user**:
 
 ```bash
 mkdir -p ~/backups/manual
 chmod 700 ~/backups/manual
 cd ~/backups/manual
-```
-
-### Export Your Database
-
-```bash
 clpctl db:export --databaseName=example_db --file=example_db-backup.sql.gz
-```
-
-Replace `example_db` with your actual database name.
-
-The `.sql.gz` extension tells CloudPanel to create a compressed database backup.
-
-Verify the backup file:
-
-```bash
 ls -lh example_db-backup.sql.gz
 ```
 
-You should see the generated backup file.
+Replace the database name. The `.sql.gz` extension requests compression. Use a unique filename, such as one containing the date, to preserve earlier copies.
 
-> **Security:** Database backups may contain user information and other sensitive data. Never store them inside Laravel's `public` directory or commit them to GitHub.
-
-## 4. Back Up Uploaded Files
-
-If your Laravel application stores uploaded files locally, those files must also be backed up.
-
-For example, Laravel's public storage directory is commonly:
-
-```text
-storage/app/public/
-```
-
-### Create an Uploaded Files Backup
-
-Run the following command as your site user:
+If your application stores public uploads locally:
 
 ```bash
 tar -czf ~/backups/manual/uploads-backup.tar.gz \
 -C ~/htdocs/example.com storage/app/public
-```
-
-Replace `example.com` with your actual website directory.
-
-This creates a compressed archive of the uploaded files.
-
-Verify the archive:
-
-```bash
 ls -lh ~/backups/manual/uploads-backup.tar.gz
 ```
 
-> **Note:** This example assumes your application stores uploads in `storage/app/public`. If you use other local directories, include them as well.
+Include other upload directories your application uses. S3 or other object storage needs its own backup/recovery policy.
 
-If your application uses Amazon S3 or another external object-storage provider, configure backups for that storage separately.
+> Database dumps and `.env` contain sensitive information. Keep them outside the website's `public` directory and out of Git. Protect access and keep a secure copy of the production environment configuration.
 
-## 5. Configure Remote Backups in CloudPanel
+## 3. Keep copies outside the VPS
 
-Local backups are useful, but they won't protect your application if the entire VPS becomes unavailable.
+In CloudPanel:
 
-CloudPanel supports remote backups to services such as:
+1. Open **Admin Area → Backups**.
+2. Select a remote destination, such as S3-compatible storage or SFTP.
+3. Enter restricted storage credentials and save.
+4. Configure an appropriate backup schedule and retention.
+5. Create a test backup and confirm it appears in remote storage.
 
-- Amazon S3
-- DigitalOcean Spaces
-- Wasabi
-- Dropbox
-- Google Drive (supported Google Workspace accounts)
-- SFTP storage
-- Other Rclone-compatible storage providers
+CloudPanel's remote backups include site home directories with exclusions. Verify that your actual uploads, environment configuration, and a **recent database dump** are included. The live MySQL files alone are insufficient for this plan.
 
-### Set Up Remote Backups
+Protect remote credentials and encrypt sensitive backups as appropriate. See [CloudPanel remote backups](https://www.cloudpanel.io/docs/v2/admin-area/backups/) for supported destinations and exclusions.
 
-1. Log in to CloudPanel.
-2. Open **Admin Area → Backups**.
-3. Select your preferred storage provider.
-4. Enter the required storage credentials.
-5. Save the configuration.
-6. Click **Create Backup** to test it.
-7. Verify that the backup appears in your remote storage.
+## 4. Test database recovery
 
-CloudPanel can back up site directories and web-server configurations. Its remote backup process includes site home directories by default, with certain exclusions.
+Create a **separate, empty test database**, such as `example_restore_db`, in CloudPanel.
 
-Because database dumps are stored separately from the live MySQL database files, verify that your remote backup includes a recent database dump.
-
-> **Security:**
->
-> - Use restricted storage credentials.
-> - Protect access to remote backups.
-> - Encrypt sensitive backups when appropriate.
-> - Configure a suitable backup schedule and retention policy.
-> - Verify that backups are completing successfully.
-
-Official guide: https://www.cloudpanel.io/docs/v2/admin-area/backups/
-
-## 6. Restore a Database Backup
-
-If your database becomes damaged or data is accidentally deleted, you may need to restore a previous backup.
-
-CloudPanel provides a database import command.
-
-### Test Database Restoration
-
-Before restoring production data, it's safer to test the backup using a separate database.
-
-1. Open CloudPanel.
-2. Navigate to your website's **Databases** section.
-3. Create a new empty test database, for example `example_restore_db`.
-4. Connect to your VPS as the site user.
-5. Navigate to your backup directory.
+**VPS — site user:**
 
 ```bash
 cd ~/backups/manual
-```
-
-Import the backup into the test database:
-
-```bash
 clpctl db:import --databaseName=example_restore_db --file=example_db-backup.sql.gz
 ```
 
-Replace the example database names and filename with your own values.
+Inspect the restored tables and expected records through CloudPanel or your database tools.
 
-Check the restored database through CloudPanel or your database management tool.
+> An import can overwrite existing data. Check the destination database name before running it. For real production recovery, stop application writes, preserve the current state, and identify the correct backup before restoring.
 
-> **Important:** Database imports can overwrite existing tables or records. Never import a backup into your live production database without understanding the consequences and preparing a recovery plan.
+## 5. Test upload recovery
 
-For a real production recovery, stop application writes, identify the correct backup, and restore it using an appropriate database recovery procedure.
-
-## 7. Restore Uploaded Files
-
-You can also extract an uploaded-files backup.
-
-First, inspect the archive:
+Inspect the archive and extract it into a separate test directory:
 
 ```bash
 tar -tzf ~/backups/manual/uploads-backup.tar.gz
-```
-
-To test that the backup can be extracted safely, use a separate directory:
-
-```bash
 mkdir -p ~/restore-test
-
-tar -xzf ~/backups/manual/uploads-backup.tar.gz \
--C ~/restore-test
-```
-
-Verify the extracted files:
-
-```bash
+tar -xzf ~/backups/manual/uploads-backup.tar.gz -C ~/restore-test
 ls -la ~/restore-test/storage/app/public
 ```
 
-For an actual recovery, restore the required files to the correct application storage directory and verify their ownership and permissions.
+For actual recovery, restore the required files to their application directories, then check ownership and permissions. Inspect archives before extracting them into a live site.
 
-> **Important:** Avoid extracting untrusted archives directly into a live application directory. Test the backup contents first.
+## Check before finishing
 
-## 8. Back Up Your Production Environment
+You have recent backups outside the VPS, a secure copy of `.env`, and successful test restores for the database and uploads. Recheck backup jobs and repeat recovery tests periodically.
 
-Your Laravel `.env` file contains configuration that may be difficult to recreate after losing a server.
-
-It can include:
-
-- Application key (`APP_KEY`)
-- Database connection details
-- Mail configuration
-- External service credentials
-- Cache, session, and queue configuration
-
-Keep a secure backup of this configuration outside the VPS.
-
-**Never commit your production `.env` file to a public or private application repository.**
-
-Store sensitive configurations in encrypted backup storage or a trusted secrets-management system.
-
-## 9. Verify Your Backup Strategy
-
-A successful backup is useful only if you can restore it.
-
-Regularly verify:
-
-- [ ] Automatic database backups are running.
-- [ ] Backups include the required database records.
-- [ ] Uploaded files are included in the backup plan.
-- [ ] Production environment configuration is protected.
-- [ ] Backup copies exist outside the VPS.
-- [ ] Backup schedules and retention periods are appropriate.
-- [ ] A test database restore has succeeded.
-- [ ] A test uploaded-files restore has succeeded.
-- [ ] Backup storage is protected from unauthorized access.
-
-For important production systems, consider maintaining multiple backup copies and testing recovery periodically.
-
----
-
-## Final Notes
-
-You have now learned how to:
-
-1. Choose a domain name and VPS.
-2. Prepare and secure an Ubuntu server.
-3. Install CloudPanel.
-4. Configure domain DNS records.
-5. Deploy an existing Laravel application.
-6. Configure Laravel for production.
-7. Enable HTTPS and verify security.
-8. Update a production application.
-9. Create and restore application backups.
-
-Your Laravel application is now deployed and ready for ongoing maintenance.
-
-Remember to keep Laravel, CloudPanel, PHP, and your server packages updated.
-
----
+Keep Ubuntu, CloudPanel, PHP, and your application dependencies maintained. Your core deployment setup is complete; add [advanced services](../README.md#optional-advanced-topics) as needed.
 
 **Back to:** [Laravel Deployment Guide](../README.md)

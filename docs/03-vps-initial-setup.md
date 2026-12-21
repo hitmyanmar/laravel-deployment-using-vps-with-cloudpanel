@@ -48,7 +48,40 @@ Set a passphrase when prompted. If that filename already exists, choose another 
 | `~/.ssh/laravel_vps`     | Private key; stays on your computer |
 | `~/.ssh/laravel_vps.pub` | Public key; add this to the server  |
 
-For a new VPS, you can add the public key through the provider's setup page. For an existing password-based login, run this on your **local computer**:
+### Add the public key to the VPS
+
+If your provider supports adding SSH keys during VPS creation, you can paste the public key into its setup page. For an existing VPS, add it manually:
+
+**Local computer** — Git Bash on Windows, or Terminal on macOS/Linux:
+
+```bash
+cat ~/.ssh/laravel_vps.pub
+```
+
+Copy the entire line beginning with `ssh-ed25519`. You can also open the `.pub` file in a text editor. On Windows, it is normally at `C:\Users\YOUR_USERNAME\.ssh\laravel_vps.pub`.
+
+**VPS — root:** Return to the server session from Step 1, or open your provider's browser console and log in as root. Create the SSH directory and open the authorized keys file:
+
+```bash
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+nano ~/.ssh/authorized_keys
+```
+
+Paste your public key on its own line. Keep any existing keys. Save with `Ctrl + O`, press `Enter`, then exit with `Ctrl + X`.
+
+Set the file permissions:
+
+```bash
+chmod 600 ~/.ssh/authorized_keys
+```
+
+Only copy the **public key** (`laravel_vps.pub`). Keep the private key (`laravel_vps`) on your computer.
+
+<details>
+<summary>Optional shortcut: Add the key with one command</summary>
+
+Use this instead of the manual steps if password-based SSH login is available. Run it on your **local computer** in Git Bash (Windows) or a Bash-compatible terminal (macOS/Linux). The command is not written for PowerShell or Command Prompt.
 
 ```bash
 cat ~/.ssh/laravel_vps.pub | ssh root@SERVER_IP \
@@ -56,6 +89,8 @@ cat ~/.ssh/laravel_vps.pub | ssh root@SERVER_IP \
 ```
 
 Enter the server password when asked. This adds the public key and sets the SSH directory permissions.
+
+</details>
 
 ## 3. Test key access
 

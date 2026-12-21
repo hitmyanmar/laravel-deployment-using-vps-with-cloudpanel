@@ -25,7 +25,7 @@ If updates require a reboot, reboot and reconnect before continuing.
 **VPS — root:** This example installs CloudPanel with **MySQL 8.4**:
 
 ```bash
-curl -fsS https://installer.cloudpanel.io/ce/v2/install.sh -o install.sh && \
+curl -sS https://installer.cloudpanel.io/ce/v2/install.sh -o install.sh; \
 echo "8146dbe0a488e7088b04071b0c34d59aa0ab1fe9dcec382d395fd155c9e6c476 install.sh" | \
 sha256sum -c && sudo DB_ENGINE=MYSQL_8.4 bash install.sh
 ```

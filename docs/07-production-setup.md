@@ -87,28 +87,30 @@ Use a supported Node.js version compatible with your `package.json` and build to
 <details>
 <summary>Install Node.js if it is missing or incompatible</summary>
 
-Open a separate **local computer** terminal and connect as root:
+**VPS — site user:** Follow [CloudPanel's Node.js for PHP Sites guide](https://www.cloudpanel.io/docs/v2/php/guides/nodejs/) to install Node.js with **NVM (Node Version Manager)**. NVM manages Node.js versions for this Linux user.
+
+If NVM is not already installed (`command -v nvm`), install it and reload your shell environment:
 
 ```bash
-ssh -i ~/.ssh/laravel_vps root@SERVER_IP
+export NVM_DIR="$HOME/.nvm"
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.5/install.sh | bash
+source ~/.bashrc
+command -v nvm
 ```
 
-**VPS — root:** This example uses Node.js 24 from NodeSource:
+The last command should print `nvm`. The installer version above follows CloudPanel's example; check its linked guide for updates.
+
+Install and activate a compatible Node.js version. This example uses **Node.js 26 LTS**:
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh
-```
-
-Review the downloaded script before running it:
-
-```bash
-bash nodesource_setup.sh
-apt install -y nodejs
+nvm install 26
+nvm use 26
+nvm alias default 26
 node -v
 npm -v
 ```
 
-Check [NodeSource's instructions](https://github.com/nodesource/distributions) for your OS. Return to the **site user** terminal afterward.
+`nvm install 26` installs the latest available 26.x release. Replace `26` if your project requires a different supported version. The default alias selects that version in future shells that load NVM. Continue in the same site user session to build your assets.
 
 </details>
 

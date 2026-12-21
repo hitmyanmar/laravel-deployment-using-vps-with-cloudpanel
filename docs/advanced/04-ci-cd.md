@@ -135,6 +135,11 @@ jobs:
             exit 1
           fi
 
+          # Load Node.js installed for this site user in Chapter 07
+          export NVM_DIR="$HOME/.nvm"
+          . "$NVM_DIR/nvm.sh" --no-use
+          nvm use 26
+
           git pull --ff-only origin main
           composer install --no-dev --optimize-autoloader --no-interaction
           npm ci
@@ -149,9 +154,12 @@ Before committing:
 
 - Replace `example.com` with the actual site directory.
 - Replace `main` in the trigger, branch check, and pull command if needed.
-- Remove npm commands if your application has no frontend build.
-- Ensure PHP, Composer, and npm are available in the site's non-interactive SSH environment with compatible versions. Use absolute paths if needed.
+- Complete the [site user's Node.js setup](../07-production-setup.md#5-build-frontend-assets-if-needed) first. Match `nvm use 26` to the installed version your application needs; deployment does not install it automatically.
+- Remove the NVM-loading block and npm commands if your application has no frontend build.
+- Ensure PHP and Composer are available in the site's non-interactive SSH environment with compatible versions. Use absolute paths if needed.
 - Configure new `.env` values before releasing code that needs them; clear stale config with `php artisan config:clear` before dependent commands.
+
+The remote script explicitly loads `$HOME/.nvm/nvm.sh` because non-interactive Bash sessions do not normally load shell profiles. If you installed NVM in a different directory, update `NVM_DIR`. See [NVM's shell-loading guidance](https://github.com/nvm-sh/nvm#installing-in-docker).
 
 `concurrency` prevents overlapping runs of this workflow. `--ff-only` prevents unexpected Git merges, and `--force` allows reviewed migrations without an interactive prompt.
 

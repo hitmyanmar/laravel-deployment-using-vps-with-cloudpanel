@@ -1,4 +1,5 @@
 # Laravel Deployment Guide
+**Using VPS with Cloudpanel**
 
 Deploy an existing **Laravel application to an Ubuntu VPS using CloudPanel**, from your first SSH connection to a live HTTPS website.
 

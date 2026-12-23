@@ -1,15 +1,15 @@
-# 09 — Updating Production
+# 08 — Updating Production
 
 Deploy new application changes using Git, then refresh dependencies, assets, and Laravel caches.
 
-**Before you start:** Test your changes, push them to GitHub, review migrations, and keep a recent [database and uploads backup](10-backups.md). These updates change files in the live directory and may cause brief downtime.
+**Before you start:** Test your changes, push them to GitHub, review migrations, and keep a recent [database and uploads backup](09-backups.md). These updates change files in the live directory and may cause brief downtime.
 
 ## 1. Open the application session
 
 **Local computer:**
 
 ```bash
-ssh -i ~/.ssh/laravel_vps root@SERVER_IP
+ssh root@SERVER_IP
 ```
 
 **VPS — root:**
@@ -135,4 +135,4 @@ The expected commit is deployed, migrations and builds succeeded, used backgroun
 
 For command reference, see the [cheatsheet](../CHEATSHEET.md#typical-update). For automation, see [GitHub Actions](advanced/04-ci-cd.md).
 
-**Next:** [10 — Backups & Recovery](10-backups.md)
+**Next:** [09 — Backups & Recovery](09-backups.md)

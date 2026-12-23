@@ -20,7 +20,7 @@ Skip this step if your application already uses Reverb.
 php artisan install:broadcasting --reverb
 ```
 
-Configure and test broadcasting locally, commit the application and lockfile changes, then [deploy them](../09-updating-production.md).
+Configure and test broadcasting locally, commit the application and lockfile changes, then [deploy them](../08-updating-production.md).
 
 ## 2. Configure production values
 

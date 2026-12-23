@@ -1,4 +1,4 @@
-# 05 — Domain & DNS
+# 04 — Domain & DNS
 
 Point your domain to the VPS so visitors can reach your application by name.
 
@@ -47,7 +47,7 @@ Use `app.example.com` when creating the CloudPanel site and following later chap
 
 Start with **DNS Only** (gray cloud). This sends traffic directly to your VPS and simplifies initial verification.
 
-After installing your origin SSL certificate in Chapter 08, you can enable **Proxied** (orange cloud) and select **Full (strict)** SSL/TLS mode.
+After installing your origin SSL certificate in Chapter 07, you can enable **Proxied** (orange cloud) and select **Full (strict)** SSL/TLS mode.
 
 If your domain was purchased elsewhere, using Cloudflare DNS requires switching to the nameservers Cloudflare provides. See [Cloudflare DNS documentation](https://developers.cloudflare.com/dns/).
 
@@ -79,4 +79,4 @@ DNS changes can take time because of caching. If the IP is wrong, check the auth
 
 Your application domain resolves to the intended server. The website may still be unavailable until Laravel is deployed.
 
-**Next:** [06 — Deploy Laravel](06-deploy-laravel.md)
+**Next:** [05 — Deploy Laravel](05-deploy-laravel.md)

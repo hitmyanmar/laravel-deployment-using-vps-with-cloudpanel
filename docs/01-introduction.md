@@ -58,11 +58,13 @@ Use the site user for Git, Composer, npm, and Artisan. Use root for installing s
 
 ## Your route through the guide
 
-1. Prepare the VPS and install CloudPanel.
+1. Connect to the VPS with its password and install CloudPanel.
 2. Connect the domain and clone your application.
 3. Configure Laravel and enable HTTPS.
 4. Learn updates, backups, and recovery.
 5. Add [optional services](../README.md#optional-advanced-topics) when needed.
+
+The core guide opens CloudPanel at `https://SERVER_IP:8443`. For SSH keys, firewall details, and private access through a tunnel, see the separate [Best Practices](../README.md#best-practices) section.
 
 **Ready to continue:** You have a working application and know which terminal each command belongs in.
 

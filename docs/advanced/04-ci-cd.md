@@ -2,7 +2,7 @@
 
 Run your deployment commands automatically when code is pushed to the production branch.
 
-**Before you start:** Complete a successful [manual update](../09-updating-production.md). Your site user must have SSH access and working GitHub repository access. Keep recent backups and review migrations before deployment.
+**Before you start:** Complete a successful [manual update](../08-updating-production.md). Your site user must have SSH access and working GitHub repository access. Keep recent backups and review migrations before deployment.
 
 ```text
 Push to main → GitHub Actions → SSH to VPS → Pull, install, build, migrate, optimize
@@ -32,7 +32,7 @@ ssh -i ~/.ssh/laravel_ci_cd SITE_USER@SERVER_IP
 
 It should log in without an account password. Use the site user to limit deployment privileges.
 
-This key connects **GitHub Actions to the VPS**. The separate GitHub Deploy Key from [Chapter 06](../06-deploy-laravel.md#3-prepare-github-access) still lets **the VPS pull from GitHub**. Both connections must work without interactive prompts.
+This key connects **GitHub Actions to the VPS**. The separate GitHub Deploy Key from [Chapter 05](../05-deploy-laravel.md#3-prepare-github-access) still lets **the VPS pull from GitHub**. Both connections must work without interactive prompts.
 
 ## 2. Verify the server's identity
 
@@ -135,7 +135,7 @@ jobs:
             exit 1
           fi
 
-          # Load Node.js installed for this site user in Chapter 07
+          # Load Node.js installed for this site user in Chapter 06
           export NVM_DIR="$HOME/.nvm"
           . "$NVM_DIR/nvm.sh" --no-use
           nvm use 26
@@ -154,7 +154,7 @@ Before committing:
 
 - Replace `example.com` with the actual site directory.
 - Replace `main` in the trigger, branch check, and pull command if needed.
-- Complete the [site user's Node.js setup](../07-production-setup.md#5-build-frontend-assets-if-needed) first. Match `nvm use 26` to the installed version your application needs; deployment does not install it automatically.
+- Complete the [site user's Node.js setup](../06-production-setup.md#5-build-frontend-assets-if-needed) first. Match `nvm use 26` to the installed version your application needs; deployment does not install it automatically.
 - Remove the NVM-loading block and npm commands if your application has no frontend build.
 - Ensure PHP and Composer are available in the site's non-interactive SSH environment with compatible versions. Use absolute paths if needed.
 - Configure new `.env` values before releasing code that needs them; clear stale config with `php artisan config:clear` before dependent commands.

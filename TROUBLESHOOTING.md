@@ -39,7 +39,7 @@ For system commands below, use a separate **VPS — root** session. Check disk a
 | Schedule does not run | [Cron](#13-scheduler-not-running) |
 | Real-time updates fail | [Reverb](#14-reverb-not-connecting) |
 | Redis connection fails | [Redis](#15-redis-connection-refused) |
-| CloudPanel unavailable | [SSH tunnel](#16-cannot-access-cloudpanel) |
+| CloudPanel unavailable | [Management address and access rules](#16-cannot-access-cloudpanel) |
 | Site is slow | [Resources](#17-website-suddenly-slow) |
 
 ## 1. 500 Internal Server Error
@@ -196,7 +196,7 @@ curl -I https://example.com
 
 **Fix:** Correct DNS or firewall access, then request/install the certificate through CloudPanel. When using Cloudflare, start with DNS Only to isolate origin issues, then use **Full (strict)** when proxying. Proxied DNS normally returns Cloudflare IPs.
 
-See [SSL setup](docs/08-ssl-security.md). HTTP redirect loops may indicate incompatible proxy SSL settings.
+See [SSL setup](docs/07-ssl-security.md). HTTP redirect loops may indicate incompatible proxy SSL settings.
 
 ## 10. Git pull failed
 
@@ -214,7 +214,7 @@ For `Permission denied (publickey)` on a private GitHub repository:
 ssh -i ~/.ssh/github_deploy -o IdentitiesOnly=yes -T git@github.com
 ```
 
-Successful GitHub authentication can return exit status `1` because shell access is unavailable. Verify the repository's read-only Deploy Key and local `core.sshCommand` from [Chapter 06](docs/06-deploy-laravel.md).
+Successful GitHub authentication can return exit status `1` because shell access is unavailable. Verify the repository's read-only Deploy Key and local `core.sshCommand` from [Chapter 05](docs/05-deploy-laravel.md).
 
 For a fast-forward failure, inspect history:
 
@@ -314,17 +314,28 @@ An unauthenticated local instance should return `PONG`. If authentication is ena
 
 ## 16. Cannot access CloudPanel
 
+For the core guide's direct access method, open `https://SERVER_IP:8443` in your browser.
+
+**Check:** The IP is correct, CloudPanel is running, and port 8443 is allowed from your current public IP in both the server and provider firewalls. A certificate warning is expected for the initial self-signed certificate; see [CloudPanel installation](docs/03-cloudpanel-installation.md#4-open-cloudpanel).
+
+**Fix:** Resolve the address, service, or access-rule error. Preserve any trusted-IP restrictions when updating firewall rules. See [Firewall Configuration](docs/best-practices/02-firewall.md).
+
+<details>
+<summary>If you configured the optional SSH tunnel</summary>
+
 **Local computer:** Start the tunnel and keep its terminal open:
 
 ```bash
-ssh -i ~/.ssh/laravel_vps -N -L 8443:127.0.0.1:8443 root@SERVER_IP
+ssh -N -L 8443:127.0.0.1:8443 root@SERVER_IP
 ```
 
-Open `https://localhost:8443`.
+Open `https://localhost:8443`. Add your private-key option if you use key-based SSH login.
 
-**Check:** SSH works, local port 8443 is free, and CloudPanel is running on the server. Review server/provider firewall rules if needed.
+Check that SSH works, local port 8443 is free, and CloudPanel is listening on the server. If you deliberately blocked direct access, use the tunnel to reach the dashboard.
 
-**Fix:** Resolve the SSH, local port, or CloudPanel service error. Keep public port 8443 blocked. See [CloudPanel installation](docs/04-cloudpanel-installation.md).
+Follow the [SSH Tunnel guide](docs/best-practices/03-cloudpanel-ssh-tunnel.md) to resolve tunnel errors while keeping public port 8443 blocked.
+
+</details>
 
 ## 17. Website suddenly slow
 

@@ -9,8 +9,10 @@ Replace `SERVER_IP`, `SITE_USER`, `example.com`, and database names with your va
 **Local computer:**
 
 ```bash
-ssh -i ~/.ssh/laravel_vps root@SERVER_IP
+ssh root@SERVER_IP
 ```
+
+Enter your VPS account password when prompted. For optional key-based login, see [SSH Key Authentication](docs/best-practices/01-ssh-keys.md).
 
 **VPS — root:** Switch to CloudPanel's dedicated application user:
 
@@ -28,13 +30,22 @@ To return to the root session, run `exit`. Keep root operations in a separate te
 
 ## Open CloudPanel
 
+Open `https://SERVER_IP:8443` in your browser and log in. [Full setup](docs/03-cloudpanel-installation.md).
+
+Create the first administrator immediately after installation. Restrict management access to your IP when possible; see [Firewall Configuration](docs/best-practices/02-firewall.md).
+
+<details>
+<summary>Optional: Access CloudPanel through an SSH tunnel</summary>
+
 **Local computer** — keep the tunnel running:
 
 ```bash
-ssh -i ~/.ssh/laravel_vps -N -L 8443:127.0.0.1:8443 root@SERVER_IP
+ssh -N -L 8443:127.0.0.1:8443 root@SERVER_IP
 ```
 
-Visit `https://localhost:8443`; close the tunnel with `Ctrl + C`. Keep public port 8443 blocked. [Full setup](docs/04-cloudpanel-installation.md).
+Visit `https://localhost:8443`; close the tunnel with `Ctrl + C`. After testing, block public 8443 access as explained in the [SSH Tunnel guide](docs/best-practices/03-cloudpanel-ssh-tunnel.md).
+
+</details>
 
 ## Inspect the application
 
@@ -85,7 +96,7 @@ php artisan reverb:restart
 # php artisan up
 ```
 
-Add required `.env` values before dependent commands; clear stale config with `php artisan config:clear` when needed. Preserve the existing `APP_KEY`. [Full update procedure](docs/09-updating-production.md).
+Add required `.env` values before dependent commands; clear stale config with `php artisan config:clear` when needed. Preserve the existing `APP_KEY`. [Full update procedure](docs/08-updating-production.md).
 
 ## Laravel commands
 
@@ -103,7 +114,7 @@ Add required `.env` values before dependent commands; clear stale config with `p
 | List failed jobs | `php artisan queue:failed` |
 | Retry a reviewed failed job | `php artisan queue:retry JOB_ID` |
 
-Generate `APP_KEY` only for a brand-new environment; restore the original key for existing production data. Never use `migrate:fresh` on a live database. [Production setup](docs/07-production-setup.md).
+Generate `APP_KEY` only for a brand-new environment; restore the original key for existing production data. Never use `migrate:fresh` on a live database. [Production setup](docs/06-production-setup.md).
 
 ## Scheduler and background services
 
@@ -182,7 +193,7 @@ Test import into a **separate empty database**:
 clpctl db:import --databaseName=example_restore_db --file=example_db-backup.sql.gz
 ```
 
-An import can overwrite data. Keep verified backups and a protected copy of production `.env` outside the VPS. [Backup and restore steps](docs/10-backups.md).
+An import can overwrite data. Keep verified backups and a protected copy of production `.env` outside the VPS. [Backup and restore steps](docs/09-backups.md).
 
 ## DNS and HTTPS
 

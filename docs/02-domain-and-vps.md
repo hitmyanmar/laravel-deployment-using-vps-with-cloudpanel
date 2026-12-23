@@ -13,7 +13,7 @@ Before buying, check the renewal price, DNS management, and account security. Th
 1. Register the domain in an account you control.
 2. Enable two-factor authentication (2FA).
 3. Enable automatic renewal or set a reminder.
-4. Find its DNS settings; you will edit them in Chapter 05.
+4. Find its DNS settings; you will edit them in Chapter 04.
 
 Cloudflare Registrar requires Cloudflare's nameservers. Buying a domain elsewhere still lets you choose Cloudflare as your DNS provider.
 
@@ -49,4 +49,4 @@ Compare the total price, including renewal rates, IPv4, bandwidth, and backups. 
 
 You have a domain with DNS access, a VPS public IP, initial login details, and a recovery console.
 
-**Next:** [03 — VPS Initial Setup](03-vps-initial-setup.md)
+**Next:** [03 — CloudPanel Installation](03-cloudpanel-installation.md)

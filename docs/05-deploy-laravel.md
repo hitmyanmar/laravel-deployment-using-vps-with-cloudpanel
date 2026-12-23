@@ -1,4 +1,4 @@
-# 06 — Deploy Laravel from GitHub
+# 05 — Deploy Laravel from GitHub
 
 Create a PHP site in CloudPanel and place your Laravel source code on the VPS.
 
@@ -6,7 +6,7 @@ Create a PHP site in CloudPanel and place your Laravel source code on the VPS.
 
 ## 1. Create the site
 
-Open CloudPanel through the [SSH tunnel](04-cloudpanel-installation.md#3-open-a-private-ssh-tunnel).
+Open CloudPanel at `https://SERVER_IP:8443` and log in, as shown in [Chapter 03](03-cloudpanel-installation.md#4-open-cloudpanel). If you configured an optional tunnel, use that access method instead.
 
 1. Choose **Sites → Add Site → Create a PHP Site**.
 2. Select a compatible **Laravel** application template.
@@ -21,7 +21,7 @@ CloudPanel creates the Linux user, site directory, and Nginx configuration. Temp
 **Local computer:** Connect to the VPS:
 
 ```bash
-ssh -i ~/.ssh/laravel_vps root@SERVER_IP
+ssh root@SERVER_IP
 ```
 
 **VPS — root:** Replace `SITE_USER` with the username you just created:
@@ -70,7 +70,7 @@ Before accepting GitHub's host key, compare it with [GitHub's official fingerpri
 
 GitHub should confirm authentication. Exit status `1` is normal after successful authentication because GitHub does not provide a shell.
 
-The keys serve different purposes: `laravel_vps` connects **your computer to the VPS**; `github_deploy` connects **the VPS to GitHub**. Upload only `github_deploy.pub` to GitHub's Deploy keys page.
+Your VPS password or optional SSH key authenticates **your computer to the VPS**. The `github_deploy` key authenticates **the VPS to GitHub**. Upload only `github_deploy.pub` to GitHub's Deploy keys page.
 
 </details>
 
@@ -138,4 +138,4 @@ In CloudPanel, open your site's **Settings → Domain Settings → Root Director
 
 The application files belong to the site user, the correct Git branch is checked out, and the document root ends in `/public`. Browser errors are expected until dependencies and configuration are ready.
 
-**Next:** [07 — Production Setup](07-production-setup.md)
+**Next:** [06 — Production Setup](06-production-setup.md)

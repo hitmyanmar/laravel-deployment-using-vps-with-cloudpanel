@@ -1,8 +1,8 @@
-# 07 — Laravel Production Setup
+# 06 — Laravel Production Setup
 
 Create your database and configure Laravel to run in production.
 
-**Before you start:** Complete Chapter 06. Continue in its [site user session](06-deploy-laravel.md#2-switch-to-the-site-user). All application commands below run as **VPS — site user**, inside `~/htdocs/example.com`, unless labeled otherwise.
+**Before you start:** Complete Chapter 05. Continue in its [site user session](05-deploy-laravel.md#2-switch-to-the-site-user). All application commands below run as **VPS — site user**, inside `~/htdocs/example.com`, unless labeled otherwise.
 
 ## 1. Create the database
 
@@ -71,7 +71,7 @@ php artisan migrate --force
 php artisan migrate:status
 ```
 
-`--force` allows production migrations without an interactive prompt. For an existing database, [create a backup](10-backups.md#2-create-a-manual-backup) first. Run production seeders only when your application specifically requires them.
+`--force` allows production migrations without an interactive prompt. For an existing database, [create a backup](09-backups.md#2-create-a-manual-backup) first. Run production seeders only when your application specifically requires them.
 
 ## 5. Build frontend assets, if needed
 
@@ -165,4 +165,4 @@ Laravel's `about` command runs, migrations are applied, required frontend assets
 
 **Need help?** [Troubleshooting](../TROUBLESHOOTING.md)
 
-**Next:** [08 — SSL & Security](08-ssl-security.md)
+**Next:** [07 — SSL & Security](07-ssl-security.md)

@@ -20,22 +20,31 @@ Replace `SERVER_IP`, `SITE_USER`, and `example.com` with your own values through
 
 ## Core guide
 
-Follow these chapters in order for your first deployment.
+Follow these nine chapters in order for your first deployment. The main path uses password-based SSH login and opens CloudPanel at `https://SERVER_IP:8443`.
 
 | # | Chapter | Goal |
 | --- | --- | --- |
 | 01 | [Introduction](docs/01-introduction.md) | Understand the setup and command conventions |
 | 02 | [Domain & VPS](docs/02-domain-and-vps.md) | Choose your domain and server |
-| 03 | [VPS Initial Setup](docs/03-vps-initial-setup.md) | Set up SSH keys and a firewall |
-| 04 | [CloudPanel Installation](docs/04-cloudpanel-installation.md) | Install CloudPanel and secure admin access |
-| 05 | [Domain & DNS](docs/05-domain-dns.md) | Point your domain to the VPS |
-| 06 | [Deploy Laravel](docs/06-deploy-laravel.md) | Create a site and clone your GitHub repository |
-| 07 | [Production Setup](docs/07-production-setup.md) | Configure Laravel, database, and frontend assets |
-| 08 | [SSL & Security](docs/08-ssl-security.md) | Enable HTTPS and test your live site |
-| 09 | [Updating Production](docs/09-updating-production.md) | Deploy new changes safely |
-| 10 | [Backups & Recovery](docs/10-backups.md) | Protect and restore application data |
+| 03 | [CloudPanel Installation](docs/03-cloudpanel-installation.md) | Connect to the VPS, install CloudPanel, and create your administrator |
+| 04 | [Domain & DNS](docs/04-domain-dns.md) | Point your domain to the VPS |
+| 05 | [Deploy Laravel](docs/05-deploy-laravel.md) | Create a site and clone your GitHub repository |
+| 06 | [Production Setup](docs/06-production-setup.md) | Configure Laravel, database, and frontend assets |
+| 07 | [SSL & Security](docs/07-ssl-security.md) | Enable HTTPS and test your live site |
+| 08 | [Updating Production](docs/08-updating-production.md) | Deploy new changes safely |
+| 09 | [Backups & Recovery](docs/09-backups.md) | Protect and restore application data |
 
 **Start here:** [01 — Introduction](docs/01-introduction.md)
+
+## Best practices
+
+These separate chapters explain recommended access protections. SSH keys and tunneling are optional for the core guide. Chapter 03 keeps the initial administrator setup precaution beside the installation steps.
+
+| # | Chapter | Goal |
+| --- | --- | --- |
+| 01 | [SSH Key Authentication](docs/best-practices/01-ssh-keys.md) | Set up key-based VPS login |
+| 02 | [Firewall Configuration](docs/best-practices/02-firewall.md) | Restrict incoming traffic and CloudPanel access |
+| 03 | [CloudPanel Access Through an SSH Tunnel](docs/best-practices/03-cloudpanel-ssh-tunnel.md) | Use CloudPanel with its management port closed publicly |
 
 ## Optional advanced topics
 
@@ -72,7 +81,7 @@ Updates happen directly in the live application directory, so brief downtime is 
 - [Troubleshooting](TROUBLESHOOTING.md) — common errors and what to check.
 - [Laravel documentation](https://laravel.com/docs) and [CloudPanel documentation](https://www.cloudpanel.io/docs/v2/) — version-specific details.
 
-Use SSH keys, keep production secrets out of Git, and maintain backups outside your VPS. Each chapter includes the precautions relevant to its steps. Verify commands against your environment before using them on production.
+Use strong, unique passwords, keep production secrets out of Git, and maintain backups outside your VPS. Each chapter includes the precautions relevant to its steps; Best Practices covers additional access controls. Verify commands against your environment before using them on production.
 
 ## Contributing and license
 

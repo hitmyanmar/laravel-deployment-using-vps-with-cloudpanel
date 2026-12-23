@@ -1,8 +1,8 @@
-# 08 — SSL & Production Security
+# 07 — SSL & Production Security
 
 Install a trusted HTTPS certificate and test your live application.
 
-**Before you start:** Laravel is configured, your domain points to the VPS, and public ports **80** and **443** are allowed. Open CloudPanel through your SSH tunnel.
+**Before you start:** Laravel is configured, your domain points to the VPS, and public ports **80** and **443** are allowed. Open CloudPanel at `https://SERVER_IP:8443`, or through your optional SSH tunnel.
 
 ## 1. Install a Let's Encrypt certificate
 
@@ -63,7 +63,7 @@ In CloudPanel, verify the site's document root still points to:
 /home/SITE_USER/htdocs/example.com/public
 ```
 
-Keep private application files outside the public web root and CloudPanel port **8443** restricted. Refer to [Chapter 07](07-production-setup.md#6-configure-storage-and-optimize) if storage permissions need fixing.
+Keep private application files outside the public web root. See [Firewall Configuration](best-practices/02-firewall.md) for restricting CloudPanel access, and [Chapter 06](06-production-setup.md#6-configure-storage-and-optimize) if storage permissions need fixing.
 
 ## 4. Test the live site
 
@@ -81,4 +81,4 @@ Your logging setup may use another filename. If Laravel cannot write logs, inspe
 
 HTTPS works without warnings, HTTP redirects to HTTPS, the document root ends in `/public`, and your application's main features work.
 
-**Next:** [09 — Updating Production](09-updating-production.md)
+**Next:** [08 — Updating Production](08-updating-production.md)
